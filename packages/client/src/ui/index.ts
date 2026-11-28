@@ -6,4 +6,5 @@ export { Notice } from "./notice";
 export { Skeleton } from "./skeleton";
 export { Step, type StepState } from "./step";
 export { applyStoredTheme, showsLight, ThemeToggle } from "./theme";
+export { TranscriptHash } from "./transcript-hash";
 export { Turnstile } from "./turnstile";

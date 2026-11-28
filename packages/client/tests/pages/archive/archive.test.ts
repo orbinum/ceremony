@@ -33,6 +33,7 @@ const ceremony: ArchivedCeremony = {
     records: 12,
     head_chain: "11".repeat(32),
   },
+  transcriptSha256: "8e".repeat(32),
 };
 
 const render = (c: ArchivedCeremony) =>
@@ -64,8 +65,19 @@ describe("CeremonyCard", () => {
     expect(html).toContain("cd".repeat(32));
   });
 
+  it("shows a finalized ceremony's transcript hash, and none before", () => {
+    expect(render(ceremony)).toContain(`0x${"8e".repeat(32)}`);
+    expect(render({ ...ceremony, transcriptSha256: null })).not.toContain("Transcript SHA-256");
+  });
+
   it("says so when its announcement could not be read, and shows no badges it cannot know", () => {
-    const html = render({ ...ceremony, current: false, announcement: null, status: null });
+    const html = render({
+      ...ceremony,
+      current: false,
+      announcement: null,
+      status: null,
+      transcriptSha256: null,
+    });
     expect(html).toContain("Its announcement could not be read.");
     expect(html).not.toContain("Invite only");
     expect(html).not.toContain("Current");

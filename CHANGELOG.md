@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-11-28
+
+### Added
+
+- The Archive shows each finalized ceremony's transcript SHA-256 (`0x`-prefixed), the hash that
+  pins its whole record.
+- Once the current ceremony is finalized, the home page replaces the contribution steps with its
+  transcript SHA-256 and a link to the Archive.
+
+### Changed
+
+- The Archive cards keep two columns of facts until there is room for four, and break long ids,
+  hashes and file names instead of widening the page on phones.
+
 ## [0.7.1] - 2026-11-28
 
 ### Changed
