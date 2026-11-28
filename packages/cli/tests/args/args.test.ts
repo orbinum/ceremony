@@ -28,7 +28,8 @@ describe("command-line options", () => {
 
   it("reads a SHA-256 in any case, and nothing else", () => {
     expect(sha256Option("AB".repeat(32), "x")).toBe("ab".repeat(32));
-    for (const bad of ["ab", "zz".repeat(32), "ab".repeat(33), `0x${"ab".repeat(32)}`]) {
+    expect(sha256Option(`0x${"AB".repeat(32)}`, "x")).toBe("ab".repeat(32));
+    for (const bad of ["ab", "zz".repeat(32), "ab".repeat(33), "0x", `0x0x${"ab".repeat(32)}`]) {
       expect(() => sha256Option(bad, "x")).toThrow(
         new UsageError("--x must be a SHA-256 (64 hex characters)"),
       );
