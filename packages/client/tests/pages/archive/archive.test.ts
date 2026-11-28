@@ -53,7 +53,7 @@ describe("CeremonyCard", () => {
     }
   });
 
-  it("links its files under the archive, and verifies from there against the published hash", () => {
+  it("links its files under the archive, and verifies from there with the hashes it serves", () => {
     const html = render(ceremony);
     for (const file of ["ceremony.json", "genesis/init.json", "transcript.json", "status.json"]) {
       expect(html).toContain(`href="/archive/orbinum-testnet-private-1/${file}"`);
@@ -61,8 +61,9 @@ describe("CeremonyCard", () => {
     expect(html).toContain(
       "--from https://ceremony.example/archive/orbinum-testnet-private-1 --dir orbinum-testnet-private-1",
     );
-    expect(html).toContain("&lt;sha256-published-by-orbinum&gt;");
-    expect(html).toContain("cd".repeat(32));
+    expect(html).toContain(
+      `--announcement-sha256 0x${"cd".repeat(32)} --transcript-sha256 0x${"8e".repeat(32)}`,
+    );
   });
 
   it("shows a finalized ceremony's transcript hash, and none before", () => {

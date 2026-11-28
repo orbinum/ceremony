@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.3] - 2026-11-28
+
+### Added
+
+- Copy buttons for the transcript SHA-256 and the Archive's verify command.
+
+### Changed
+
+- The Archive's "Verify it yourself" command carries the hashes this site serves, the
+  announcement's and, once finalized, the transcript's (`--transcript-sha256`), ready to copy; the
+  page asks to compare them with the ones Orbinum published on its own channels.
+- `--announcement-sha256` and `--transcript-sha256` (and every other SHA-256 option) accept a
+  `0x` prefix, as the site shows hashes.
+
 ## [0.7.2] - 2026-11-28
 
 ### Added
