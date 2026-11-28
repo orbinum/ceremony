@@ -55,6 +55,8 @@ describe("getArchive", () => {
       "/archive/rehearsal-0/ceremony.json": earlier,
       "/archive/private-1/ceremony.json": later,
       "/archive/rehearsal-0/status.json": JSON.stringify({ phase: "FINALIZED", sessions: 7 }),
+      "/archive/rehearsal-0/transcript.json": "{}",
+      "/archive/private-1/transcript.json": "{}",
     });
     const archive = await getArchive();
     expect(archive.map((c) => [c.id, c.current])).toEqual([
@@ -65,6 +67,7 @@ describe("getArchive", () => {
     expect(archive[0]?.announcementSha256).toBe(sha256Hex(utf8(later)));
     expect(archive[0]?.status).toBeNull();
     expect(archive[1]?.status).toMatchObject({ phase: "FINALIZED", sessions: 7 });
+    expect(archive.map((c) => c.transcriptSha256)).toEqual([null, sha256Hex(utf8("{}"))]);
   });
 
   it("keeps a ceremony whose announcement cannot be read, without one", async () => {

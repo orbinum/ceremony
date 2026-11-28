@@ -24,6 +24,7 @@ export interface ArchivedCeremony {
   announcement: CeremonyAnnouncement | null;
   announcementSha256: string | null;
   status: ArchivedStatus | null;
+  transcriptSha256: string | null;
 }
 
 export interface Schedule {

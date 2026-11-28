@@ -3,7 +3,13 @@ export { archivedFile, getArchive } from "./archive";
 export { getConfig } from "./get-config";
 export { ApiError, isTransient } from "./http";
 export { cliToken, getMe, linkNonce, linkWallet, signInOutcomeOf, signOut } from "./identity";
-export { download, getAnnouncementSha256, getCsHashes, getSchedule } from "./published";
+export {
+  download,
+  getAnnouncementSha256,
+  getCsHashes,
+  getSchedule,
+  getTranscriptSha256,
+} from "./published";
 export { getSlot, getStatus, joinQueue, leaveQueue } from "./queue";
 export {
   attest,

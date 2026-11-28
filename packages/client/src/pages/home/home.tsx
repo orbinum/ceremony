@@ -3,14 +3,14 @@
  * guided steps, beside how it works. Whether there is a ceremony at all is unknown until the
  * status answers; before the announcement the sign-in step already says why nobody can sign in,
  * so no sign-in notice is shown. While the session loads the steps show placeholders; a failed
- * load shows only its notice.
+ * load shows only its notice. Once the ceremony is finalized, its transcript hash takes the steps' place.
  */
 import { ApiError, getConfig, getMe, getStatus, signOut } from "../../api";
 import { usePoll } from "../../hooks";
 import { Notice } from "../../ui";
 import { SiteHeader } from "../layout";
 import { About } from "./about";
-import { CeremonyStatus } from "./status";
+import { CeremonyStatus, FinalizedRecord } from "./status";
 import { Journey } from "./journey";
 import { errorText } from "./text";
 import { useSignInOutcome } from "./sign-in";
@@ -53,14 +53,18 @@ export function Home() {
         {error !== undefined && <Notice tone="error">{errorText(error)}</Notice>}
 
         <div className="grid gap-6 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
-          <section className="glass-card p-4 sm:p-8">
-            <h2 className="mb-6 text-[10px] font-medium uppercase tracking-widest text-muted">
-              How to contribute
-            </h2>
-            {(me !== undefined || error === undefined) && (
-              <Journey me={me} config={config} announced={announced} reloadMe={reload} />
-            )}
-          </section>
+          {status?.phase === "FINALIZED" ? (
+            <FinalizedRecord />
+          ) : (
+            <section className="glass-card min-w-0 p-4 sm:p-8">
+              <h2 className="mb-6 text-[10px] font-medium uppercase tracking-widest text-muted">
+                How to contribute
+              </h2>
+              {(me !== undefined || error === undefined) && (
+                <Journey me={me} config={config} announced={announced} reloadMe={reload} />
+              )}
+            </section>
+          )}
           <About />
         </div>
       </main>

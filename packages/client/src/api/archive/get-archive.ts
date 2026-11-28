@@ -3,7 +3,8 @@
  * announcement read the way every tool reads it (canonical, validated) and its last published
  * status. An announcement that cannot be read or is not valid is null, with the SHA-256 of the
  * bytes served so it can still be compared with the published one; `status.json` published before
- * v0.6.3 has no `contributors` until its next head.
+ * v0.6.3 has no `contributors` until its next head. A finalized ceremony also carries the SHA-256 of
+ * its transcript, the hash that pins its whole record; one not finalized yet has none.
  */
 import {
   CEREMONY_LAYOUT,
@@ -27,7 +28,18 @@ async function archived(id: string, current: boolean): Promise<ArchivedCeremony>
   } catch {
     announcement = null;
   }
-  return { id, current, announcement, announcementSha256: bytes && sha256Hex(bytes), status };
+  const transcript =
+    status?.phase === "FINALIZED"
+      ? await getBytes(archivedFile(id, CEREMONY_LAYOUT.transcript)).catch(() => null)
+      : null;
+  return {
+    id,
+    current,
+    announcement,
+    announcementSha256: bytes && sha256Hex(bytes),
+    status,
+    transcriptSha256: transcript && sha256Hex(transcript),
+  };
 }
 
 const openedAt = (c: ArchivedCeremony) =>
