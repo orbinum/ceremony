@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- An end-to-end test of the line with six contributors on the local stack, with core's real
+  timers: turns go in join order (concurrent joins get distinct places), an unclaimed turn and a
+  turn whose heartbeats stop pass to the next in line, leaving moves everyone behind up, giving up
+  one's own turn hands it on without penalty, two missed turns start the cooldown, and a returning
+  contributor is offered only the circuits it has left. Each circuit ends as one unbroken chain of
+  three contributions that stock snarkjs verifies against its genesis.
+
 ## [0.7.3] - 2026-11-28
 
 ### Added

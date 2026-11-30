@@ -1,7 +1,8 @@
 /**
  * One contributor, as the browser or CLI client acts: GitHub identity (the local development
  * header), a wallet linked by EIP-712, a session, a contribution per circuit, and the attestation
- * at the end. Each step can also be sent altered, for the attack flows. Requests are retried when
+ * at the end. A contributor can also join a line, wait for its turn and claim it, as one does
+ * behind others. Each step can also be sent altered, for the attack flows. Requests are retried when
  * wrangler dev's ProxyWorker drops its connection (a plain-text 500, never a coordinator answer;
  * production has no ProxyWorker). A `flip` tamper changes a byte of the new entry's transcript,
  * which h_k covers but which is no curve point (the pre-checks would refuse an off-curve one), and
@@ -129,8 +130,32 @@ export class Contributor {
 
   async start(): Promise<number> {
     await this.call("POST", "/api/queue/join");
-    const me = await this.call("GET", "/api/queue/me");
+    const me = await this.me();
     if (!me.slot) throw new Error("no slot after joining an empty queue");
+    return this.claim();
+  }
+
+  async me(): Promise<Record<string, any>> {
+    return this.call("GET", "/api/queue/me");
+  }
+
+  async waitForTurn(timeoutMs: number): Promise<Record<string, any>> {
+    const deadline = Date.now() + timeoutMs;
+    for (;;) {
+      const me = await this.me();
+      if (me.slot) return me;
+      if (Date.now() > deadline) {
+        throw new Error(
+          `${this.login}: no turn after ${timeoutMs / 1000} s (${JSON.stringify(me)})`,
+        );
+      }
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+  }
+
+  async claim(): Promise<number> {
+    const me = await this.me();
+    if (!me.slot) throw new Error(`${this.login}: no slot to claim`);
     await this.call("POST", "/api/session/claim");
     this.heartbeat = setInterval(() => {
       this.call("POST", "/api/session/heartbeat").catch(() => this.end());
