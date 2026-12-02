@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.12] - 2026-12-02
+
 ### Fixed
 
 - A stalled download of the current key no longer holds a turn. On testnet, Cloudflare R2 served
