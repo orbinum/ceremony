@@ -11,7 +11,7 @@ import {
   checkAttestation,
 } from "@orbinum-ceremony/core";
 import * as db from "../../db";
-import { append, commit, records, type Store } from "../../store";
+import { append, commit, presentIn, records, type Store } from "../../store";
 import { queueNow } from "../clock";
 import { done, refuse } from "../outcome";
 import type { Outcome } from "../types";
@@ -28,7 +28,15 @@ export async function attest(
   const setup = db.readSetup(store.sql);
   if (!state || !setup) return refuse("not-configured");
   const closesAt = Date.parse(setup.announcement.schedule.beacon);
-  const result = attestStep(state, githubId, payload.seq, queueNow(store), closesAt, Date.now());
+  const result = attestStep(
+    state,
+    githubId,
+    payload.seq,
+    queueNow(store),
+    closesAt,
+    Date.now(),
+    presentIn(store),
+  );
   if (!result.ok) return refuse(result.refusal);
   const why = checkAttestation(
     payload,

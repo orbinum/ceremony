@@ -5,4 +5,5 @@ export { ContributeStep } from "./contribute-step";
 export { QueueStep } from "./queue-step";
 export { ReceiptDownload } from "./receipt-download";
 export { SignStep } from "./sign-step";
+export { type Dropped } from "./types";
 export { WalletStep } from "./wallet-step";

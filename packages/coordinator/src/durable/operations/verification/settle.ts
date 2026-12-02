@@ -7,6 +7,7 @@
 import {
   type ContributionRecord,
   type Job,
+  QUEUE_RULES,
   step,
   storedReport,
   type VerificationResult,
@@ -14,7 +15,7 @@ import {
 } from "@orbinum-ceremony/core";
 import { deleteQuietly, privateBucket } from "../../../storage";
 import * as db from "../../db";
-import { commit, type Store } from "../../store";
+import { commit, presentIn, type Store } from "../../store";
 import { refuse } from "../outcome";
 import type { Applied } from "../types";
 
@@ -32,6 +33,8 @@ export async function settle(
     state,
     { type: "verified", seq: job.seq, circuit: job.circuit, attempt: job.attempt, outcome },
     at,
+    QUEUE_RULES,
+    presentIn(store),
   );
   if (!result.ok) return refuse(result.refusal);
   const grant = result.effects.find((e) => e.type === "grant");

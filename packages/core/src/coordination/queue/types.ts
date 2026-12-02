@@ -111,6 +111,7 @@ export type ReleaseReason = "finished" | "no-show" | "timeout" | "banned" | "clo
 export type QueueEffect =
   | { type: "grant"; githubId: number; seq: number }
   | { type: "release"; githubId: number; seq: number; reason: ReleaseReason }
+  | { type: "absent"; githubId: number }
   | { type: "dispatch"; githubId: number; seq: number; circuit: CircuitName; attempt: number }
   | { type: "accepted"; githubId: number; seq: number; circuit: CircuitName }
   | { type: "state"; from: CeremonyState; to: CeremonyState; reason: string }
@@ -143,4 +144,5 @@ export interface StepContext {
   effects: QueueEffect[];
   now: number;
   rules: QueueRules;
+  present?: (githubId: number) => boolean;
 }

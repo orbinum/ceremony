@@ -60,6 +60,10 @@ export class CeremonyDO extends DurableObject<Env> {
     return op.snapshot(this.store);
   }
 
+  async place(githubId: number) {
+    return op.place(this.store, githubId);
+  }
+
   async setup() {
     return op.setupOf(this.store);
   }

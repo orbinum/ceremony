@@ -484,3 +484,42 @@ describe("the verifier resumes the ceremony it paused", () => {
     }
   });
 });
+
+const onlyBob = (id: number) => id === BOB;
+
+describe("someone no longer there is skipped, not waited for", () => {
+  it("grants the turn to the next one still there, and drops the absent without penalty", () => {
+    const { s, t } = opened();
+    const q = run(
+      s,
+      t,
+      { type: "join", githubId: CAROL },
+      { type: "join", githubId: ALICE },
+      { type: "join", githubId: BOB },
+    ).s;
+    expect(q.slot?.githubId).toBe(CAROL);
+    const r = step(q, { type: "leave", githubId: CAROL }, t + S, QUEUE_RULES, onlyBob);
+    if (!r.ok) throw new Error(r.refusal);
+    expect(r.state.slot?.githubId).toBe(BOB);
+    expect(r.effects).toContainEqual({ type: "absent", githubId: ALICE });
+    expect(r.state.queue.some((e) => e.githubId === ALICE)).toBe(false);
+    expect(r.state.identities[ALICE]?.noShows ?? 0).toBe(0);
+    expect(r.state.identities[ALICE]?.cooldownUntil ?? 0).toBe(0);
+    expect(refusal(r.state, { type: "join", githubId: ALICE }, t + S)).toBeNull();
+  });
+
+  it("waits for everyone as before when presence is not known", () => {
+    const { s, t } = opened();
+    const q = run(s, t, { type: "join", githubId: ALICE }).s;
+    expect(q.slot?.githubId).toBe(ALICE);
+    const r = step(q, { type: "tick" }, t + S, QUEUE_RULES, () => true);
+    expect(r.ok && r.state.slot?.githubId).toBe(ALICE);
+  });
+
+  it("leaves the slot free when nobody in line is still there", () => {
+    const { s, t } = opened();
+    const r = step(s, { type: "join", githubId: ALICE }, t, QUEUE_RULES, () => false);
+    expect(r.ok && r.state.slot).toBeNull();
+    expect(r.ok && r.state.queue).toEqual([]);
+  });
+});

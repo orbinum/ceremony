@@ -4,7 +4,8 @@
  * the handlers, so it is tested without workerd. The input state is never mutated and a refused
  * event leaves it untouched. Whatever expired by `now` takes effect first, as if the alarm had
  * fired on time: nothing is accepted after its deadline or the close, however late the alarm runs.
- * A sealed ceremony refuses everything.
+ * A sealed ceremony refuses everything. `present`, when given, says who in line is still there
+ * (the Durable Object sees each waiting page check in); a turn is never granted to anyone else.
  */
 import { QUEUE_RULES } from "../../config";
 import * as on from "./handlers";
@@ -57,6 +58,7 @@ export function step(
   event: QueueEvent,
   now: number,
   rules: QueueRules = QUEUE_RULES,
+  present?: (githubId: number) => boolean,
 ): StepResult {
   if ("githubId" in event && !isGithubId(event.githubId)) {
     return { ok: false, state: current, refusal: "malformed" };
@@ -64,7 +66,7 @@ export function step(
   if (current.phase === "FINALIZED" && event.type !== "tick") {
     return { ok: false, state: current, refusal: "finalized" };
   }
-  const ctx: StepContext = { s: structuredClone(current), effects: [], now, rules };
+  const ctx: StepContext = { s: structuredClone(current), effects: [], now, rules, present };
   if (event.type !== "tick") on.tick(ctx);
   const refusal = dispatch(ctx, event);
   return refusal === null

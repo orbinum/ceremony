@@ -1,6 +1,9 @@
 /**
  * Gives the free slot to the next eligible contributor, offering only the circuits it has not had
- * accepted yet; banned, held, cooling-down or finished entries are dropped on the way.
+ * accepted yet; banned, held, cooling-down or finished entries are dropped on the way, and so is
+ * anyone no longer there (`present` says no): their page stopped checking in, so the turn would
+ * only wait out its claim window. They leave the line without penalty (`absent`) and may join
+ * again.
  */
 import type { StepContext } from "../types";
 import { standing } from "./standing";
@@ -12,6 +15,10 @@ export function grantNext(ctx: StepContext): void {
     if (!entry) break;
     const id = standing(s, entry.githubId);
     if (id.banned || id.held || id.cooldownUntil > ctx.now) continue;
+    if (ctx.present && !ctx.present(entry.githubId)) {
+      ctx.effects.push({ type: "absent", githubId: entry.githubId });
+      continue;
+    }
     const circuits = s.circuits.filter((c) => !id.accepted.includes(c));
     if (circuits.length === 0) continue;
     s.slot = {
