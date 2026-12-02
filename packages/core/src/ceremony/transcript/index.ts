@@ -10,11 +10,14 @@ export {
   checkKnownCircuits,
   checkKnownFinals,
   checkMinContributions,
+  checkReceipt,
   checkRecordsInWindow,
   checkSealedBeacon,
   checkSimulated,
   checkTranscript,
   checkTranscriptIntegrity,
+  type PublishedTranscript,
+  type ReceiptCheck,
   type TranscriptCheck,
 } from "./checks";
 export { TRANSCRIPT_SCHEMA } from "./constants";
@@ -47,4 +50,10 @@ export {
   type Transcript,
   type TranscriptRecord,
 } from "./types";
-export { validateFinalRecord, validateRecord, validateTranscript } from "./validate";
+export {
+  validateChained,
+  validateFinalRecord,
+  validateReceipt,
+  validateRecord,
+  validateTranscript,
+} from "./validate";

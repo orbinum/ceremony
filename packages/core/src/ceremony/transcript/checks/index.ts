@@ -17,4 +17,5 @@ export {
   checkSimulated,
   checkTranscriptIntegrity,
 } from "./integrity";
+export { checkReceipt, type PublishedTranscript, type ReceiptCheck } from "./receipt";
 export { type TranscriptCheck } from "./types";
