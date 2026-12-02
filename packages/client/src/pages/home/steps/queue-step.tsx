@@ -64,6 +64,10 @@ export function QueueStep(props: {
             are left and again when yours comes, and this tab's title will tell you.
           </p>
         </div>
+        <p className="text-xs text-muted sm:hidden">
+          On a phone, keep this tab in front with the screen on: a locked phone pauses the page, and
+          the turn passes on.
+        </p>
         <Button wide variant="secondary" disabled={busy} onClick={() => void act(leaveQueue)}>
           Leave the line
         </Button>

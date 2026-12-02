@@ -5,7 +5,8 @@
  * turn ends, the slot and the account are read again. A session that ended unsigned (the CLI ends
  * its sessions without signing) reopens the sign step until it is signed or can no longer be. A
  * chime plays when three turns or fewer are left and when the turn comes. While a turn computes
- * or signs, a newer build waits to reload. After a reload, a recorded contribution's receipt can be
+ * or signs, a newer build waits to reload, and from joining the line to the end of the turn the
+ * screen is kept on where the browser allows it. After a reload, a recorded contribution's receipt can be
  * downloaded again.
  */
 import { CEREMONY_LAYOUT } from "@orbinum-ceremony/core";
@@ -24,6 +25,7 @@ import {
 import { accountLine, STEP_ABOUT, STEP_TITLES } from "../text";
 import { useQueueChimes } from "./use-queue-chimes";
 import { useTurnTitle } from "./use-turn-title";
+import { useWakeLock } from "./use-wake-lock";
 
 export function LinkedJourney(props: { me: Me; config: Config | undefined; reloadMe: () => void }) {
   const { me, reloadMe } = props;
@@ -49,7 +51,9 @@ export function LinkedJourney(props: { me: Me; config: Config | undefined; reloa
   const turnWaiting = session !== null && !session.claimed && kind === "idle";
   useTurnTitle(turnWaiting);
   useQueueChimes(slot?.position ?? null, turnWaiting);
-  useHoldReload(kind === "running" || (turn.state.kind === "signing" && !turn.state.resumed));
+  const working = kind === "running" || (turn.state.kind === "signing" && !turn.state.resumed);
+  useHoldReload(working);
+  useWakeLock(slot?.position != null || session !== null || working);
 
   const states: StepState[] = [
     "done",
