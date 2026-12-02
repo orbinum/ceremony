@@ -1,6 +1,7 @@
 /**
  * Step 5: sign the accepted contributions with the linked wallet, then the receipt. Several
- * wallets could hold the linked account: the wallet dialog asks which, until dismissed.
+ * wallets could hold the linked account: the wallet dialog asks which, until dismissed. A session
+ * that already ended unsigned (run by the CLI) can only be signed: there is nothing to finish.
  */
 import { useState } from "react";
 import type { Me } from "../../../api";
@@ -40,6 +41,7 @@ export function SignStep({ turn, me }: { turn: Turn; me: Me }) {
   return (
     <>
       <p>
+        {state.resumed && `Session #${state.seq} ended without a signature. `}
         Sign what you contributed with your linked wallet. The signature attributes it to you in the
         public transcript; it sends no transaction and costs nothing.
       </p>
@@ -78,9 +80,11 @@ export function SignStep({ turn, me }: { turn: Turn; me: Me }) {
         >
           Sign with my wallet
         </Button>
-        <Button wide variant="secondary" disabled={state.busy} onClick={() => void skip()}>
-          Finish without signing
-        </Button>
+        {!state.resumed && (
+          <Button wide variant="secondary" disabled={state.busy} onClick={() => void skip()}>
+            Finish without signing
+          </Button>
+        )}
       </div>
       {state.error !== undefined && !(state.error instanceof ChooseWallet) && (
         <Notice tone="error">{errorText(state.error)}</Notice>

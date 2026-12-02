@@ -2,14 +2,19 @@
  * The five steps for a signed-in account with a linked wallet: each is done, current or upcoming
  * from what the coordinator (the account's slot) and the turn say, and only the current one asks
  * for anything. The turn's state belongs here, shared by the contribute and sign steps; when a
- * turn ends, the slot and the account are read again.
+ * turn ends, the slot and the account are read again. A session that ended unsigned (the CLI ends
+ * its sessions without signing) reopens the sign step until it is signed or can no longer be. A
+ * chime plays when three turns or fewer are left and when the turn comes. While a turn computes
+ * or signs, a newer build waits to reload.
  */
 import { CEREMONY_LAYOUT } from "@orbinum-ceremony/core";
+import { useEffect } from "react";
 import { type Config, getSlot, leaveQueue, type Me } from "../../../api";
 import { usePoll, useTurn } from "../../../hooks";
-import { Step, type StepState } from "../../../ui";
+import { Step, type StepState, useHoldReload } from "../../../ui";
 import { CliOption, ContributeStep, QueueStep, SignStep, WalletStep } from "../steps";
 import { accountLine, STEP_ABOUT, STEP_TITLES } from "../text";
+import { useQueueChimes } from "./use-queue-chimes";
 import { useTurnTitle } from "./use-turn-title";
 
 export function LinkedJourney(props: { me: Me; config: Config | undefined; reloadMe: () => void }) {
@@ -23,17 +28,27 @@ export function LinkedJourney(props: { me: Me; config: Config | undefined; reloa
   const kind = turn.state.kind;
   const session = slot?.slot ?? null;
   const contributed = me.linked?.changeRefusal === "already-linked";
+  const unsigned = me.linked?.unsignedSeq ?? null;
+  const resuming = unsigned !== null && session === null && kind === "idle";
   const turning = kind === "running" || kind === "failed" || (session !== null && kind === "idle");
-  const signing = kind === "signing" || kind === "done";
-  const finished = kind === "done" || (contributed && session === null && kind === "idle");
-  useTurnTitle(session !== null && !session.claimed && kind === "idle");
+  const signing = kind === "signing" || kind === "done" || resuming;
+  const finished =
+    kind === "done" || (contributed && session === null && kind === "idle" && unsigned === null);
+  const { resume } = turn;
+  useEffect(() => {
+    if (resuming && unsigned !== null) void resume(unsigned);
+  }, [resuming, unsigned, resume]);
+  const turnWaiting = session !== null && !session.claimed && kind === "idle";
+  useTurnTitle(turnWaiting);
+  useQueueChimes(slot?.position ?? null, turnWaiting);
+  useHoldReload(kind === "running" || (turn.state.kind === "signing" && !turn.state.resumed));
 
   const states: StepState[] = [
     "done",
     "done",
     finished || turning || signing ? "done" : "current",
     finished || signing ? "done" : turning ? "current" : "upcoming",
-    finished ? "done" : kind === "signing" ? "current" : "upcoming",
+    finished ? "done" : kind === "signing" || resuming ? "current" : "upcoming",
   ];
   const linked = me.linked;
   return (

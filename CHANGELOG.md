@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.4] - 2026-12-02
+
 ### Added
 
 - An end-to-end test of the line with six contributors on the local stack, with core's real
@@ -15,6 +17,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   one's own turn hands it on without penalty, two missed turns start the cooldown, and a returning
   contributor is offered only the circuits it has left. Each circuit ends as one unbroken chain of
   three contributions that stock snarkjs verifies against its genesis.
+- Sound alerts for those in line: a soft chime when three turns or fewer are left before theirs,
+  and another when their turn comes, synthesized in the page with Web Audio (no sound files). The
+  first click or key on the page enables them, as browsers require; a "Sound alerts" switch under
+  the place in line turns them off in this browser.
+- Open pages move to the live build after a deploy, as the Hub does: each build writes
+  `version.json` with its commit, and the page asks for it every 5 minutes, on focus and when it
+  comes back into view. A newer build shows a banner with a reload; a hidden page reloads on its
+  own, except while a turn computes or signs, which it waits for. A deploy removes the old build's
+  files, so a stale page in line would otherwise fail to load its contribution worker when its turn
+  starts. A chunk that fails to load reloads the page as well.
+
+### Fixed
+
+- A session contributed through the CLI can be signed again (#11). The CLI ends its session without
+  signing and points to the browser, but the page marked step 5 done with nothing to sign. `GET
+  /api/link` now names the account's session that ended unsigned (`linked.unsignedSeq`, until the
+  beacon time and while the ceremony is not finalized), and step 5 reopens for it, built from its
+  receipt, until it is signed.
+
+### Security
+
+- react-router 7.18.4 → 7.18.7: prototype pollution in its vendored turbo-stream deserializer
+  (GHSA-2rq8-3rm6-2w8f, GHSA-qhgm-jj2j-75wj, fixed in 7.18.5).
+- ws pinned to 8.23.1 under miniflare (the coordinator's tests and `wrangler dev`): automatic pong
+  replies could exhaust memory (GHSA-37g9-w4hg-h9qr, fixed in 8.23.0).
 
 ## [0.7.3] - 2026-11-28
 

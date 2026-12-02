@@ -47,6 +47,7 @@ export interface Me {
     account: string;
     linkedAt: number;
     changeRefusal: "already-linked" | "busy" | null;
+    unsignedSeq: number | null;
   } | null;
 }
 

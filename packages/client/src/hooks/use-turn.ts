@@ -8,10 +8,11 @@
  * fails, the turn is ended so it never lapses as a no-show. Circuits accepted in this session but
  * not by this run (an upload made before a reload) are signed by name. `onEnded`: the turn is over
  * (done or failed), so what the page shows of the line is stale. The receipt shown is null if the
- * session recorded nothing or it cannot be read now.
+ * session recorded nothing or it cannot be read now. `resume` signs a session that ended unsigned
+ * (one the CLI ran): its contributions are read from its receipt.
  */
 import type { CircuitName } from "@orbinum-ceremony/core";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import * as api from "../api";
 import { attestSession, CLIENT } from "../attestation";
 import {
@@ -45,7 +46,7 @@ export function useTurn(me: api.Me, onEnded: () => void = () => {}) {
   const [state, setState] = useState<TurnState>({ kind: "idle" });
   const heart = useRef<Heart | null>(null);
 
-  const active = state.kind === "running" || state.kind === "signing";
+  const active = state.kind === "running" || (state.kind === "signing" && !state.resumed);
   useEffect(() => {
     if (!active) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -120,7 +121,7 @@ export function useTurn(me: api.Me, onEnded: () => void = () => {}) {
         await end(seq);
         return;
       }
-      setState({ kind: "signing", seq, accepted, earlier, busy: false });
+      setState({ kind: "signing", seq, accepted, earlier, resumed: false, busy: false });
     } catch (error) {
       if (seq !== null) await finish(sessionApi).catch(() => undefined);
       stopHeart();
@@ -128,6 +129,28 @@ export function useTurn(me: api.Me, onEnded: () => void = () => {}) {
       onEnded();
     }
   };
+
+  const resume = useCallback(async (seq: number) => {
+    try {
+      const receipt = await api.getReceipt(seq);
+      const accepted = receipt.records.flatMap((r) =>
+        r.type === "contribution"
+          ? [
+              {
+                circuit: r.circuit,
+                index: r.index,
+                inputSha256: r.input_sha256,
+                outputSha256: r.output_sha256,
+                contributionHash: r.contribution_hash,
+              },
+            ]
+          : [],
+      );
+      setState({ kind: "signing", seq, accepted, earlier: [], resumed: true, busy: false });
+    } catch (error) {
+      setState({ kind: "failed", error });
+    }
+  }, []);
 
   const sign = async (picked?: Wallet) => {
     if (state.kind !== "signing" || !me.linked) return;
@@ -159,5 +182,5 @@ export function useTurn(me: api.Me, onEnded: () => void = () => {}) {
     await end(state.seq);
   };
 
-  return { state, start, sign, skip, reset: () => setState({ kind: "idle" }) };
+  return { state, start, resume, sign, skip, reset: () => setState({ kind: "idle" }) };
 }

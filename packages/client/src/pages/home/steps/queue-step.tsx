@@ -6,7 +6,7 @@
 import { QUEUE_RULES } from "@orbinum-ceremony/core";
 import { useCallback, useState } from "react";
 import { joinQueue, leaveQueue, type Slot } from "../../../api";
-import { Button, Notice, Turnstile } from "../../../ui";
+import { Button, Notice, SoundToggle, Turnstile } from "../../../ui";
 import { errorText } from "../text";
 
 const CLAIM_S = QUEUE_RULES.claimWindowMs / 1000;
@@ -60,13 +60,16 @@ export function QueueStep(props: {
           <span className="font-sans text-3xl font-black text-accent">#{slot.position}</span>
           <p className="text-xs text-muted">
             {slot.position === 1 ? "You are next." : "Your place in line."} Stay on this page: when
-            your turn comes you have {CLAIM_S} seconds to start it, and this tab's title will tell
-            you.
+            your turn comes you have {CLAIM_S} seconds to start it. A chime plays when three turns
+            are left and again when yours comes, and this tab's title will tell you.
           </p>
         </div>
         <Button wide variant="secondary" disabled={busy} onClick={() => void act(leaveQueue)}>
           Leave the line
         </Button>
+        <div>
+          <SoundToggle />
+        </div>
         {errors}
       </>
     );

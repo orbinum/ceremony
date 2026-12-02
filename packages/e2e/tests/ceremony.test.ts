@@ -188,8 +188,9 @@ describe.skipIf(!PTAU || !CEREMONY_DIR)("end-to-end ceremony", { timeout: 1_800_
     expect(await accepted()).toHaveLength(0);
   });
 
-  it("accepts three contributors in turn, one through the CLI path; F4, F5 and F7 attacks fail", async () => {
+  it("accepts three contributors in turn, one through the CLI path and signed after it; F4, F5 and F7 attacks fail", async () => {
     let cli: (string | number)[][] = [];
+    const signedLater: unknown[] = [];
     for (const [i, method] of (["browser", "browser", "cli"] as const).entries()) {
       const c = person(101 + i, method);
       await c.link();
@@ -209,6 +210,10 @@ describe.skipIf(!PTAU || !CEREMONY_DIR)("end-to-end ceremony", { timeout: 1_800_
         );
         cli = summary.contributions.map((x) => [x.circuit, x.index]);
         sessions.late = summary.seq;
+        const unsigned = async () => (await c.call("GET", "/api/link")).linked.unsignedSeq;
+        signedLater.push(await unsigned());
+        await c.attest(summary.seq, await accepted());
+        signedLater.push(await unsigned());
         continue;
       }
       const seq = await c.start();
@@ -230,12 +235,13 @@ describe.skipIf(!PTAU || !CEREMONY_DIR)("end-to-end ceremony", { timeout: 1_800_
     }
 
     expect(cli).toEqual(CIRCUIT_NAMES.map((circuit) => [circuit, 3]));
+    expect(signedLater).toEqual([sessions.late, null]);
     const t = await records();
     expect(verifyChain(t.records, t.chainGenesis).ok).toBe(true);
     const contributions = await accepted();
     expect(contributions).toHaveLength(9);
     expect(contributions.filter((r) => r.method === "cli")).toHaveLength(3);
-    expect(t.records.filter((r) => r.type === "attestation")).toHaveLength(2);
+    expect(t.records.filter((r) => r.type === "attestation")).toHaveLength(3);
   });
 
   async function uploadAttacks(c: Contributor) {

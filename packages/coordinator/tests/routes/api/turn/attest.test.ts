@@ -1,6 +1,7 @@
 /**
  * Session attestations: signed by the linked wallet (EIP-712 or sr25519), covering exactly the
- * session's accepted records, once; anything else changes neither the records nor the slot.
+ * session's accepted records, once; anything else changes neither the records nor the slot. A
+ * session that ended unsigned is named to its account until it is signed.
  */
 import { runDurableObjectAlarm } from "cloudflare:test";
 import { env } from "cloudflare:workers";
@@ -121,6 +122,20 @@ describe("attestation by an EIP-712 wallet", () => {
       "attestation",
     ]);
     expect(receipt.records.at(-1).chain).toBe(last?.chain);
+  });
+
+  it("names a session that ended unsigned until it is signed, never the slot still held", async () => {
+    const { stub, as, wallet, seq } = await withContribution();
+    const unsigned = async () =>
+      (await json(await call("GET", "/api/link", ALICE, as))).linked.unsignedSeq;
+    expect(await unsigned()).toBeNull();
+    expect((await call("POST", "/api/session/finish", ALICE, as)).status).toBe(200);
+    expect(await unsigned()).toBe(seq);
+
+    const payload = await payloadOf(stub, ALICE, wallet.address, seq);
+    const signature = await signAttestationEvm(wallet, payload);
+    expect((await attest(as, ALICE, { payload, signature })).status).toBe(200);
+    expect(await unsigned()).toBeNull();
   });
 
   it("refuses an attestation signed by another wallet, and changes nothing", async () => {

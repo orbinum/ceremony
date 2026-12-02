@@ -102,6 +102,10 @@ export class CeremonyDO extends DurableObject<Env> {
     return op.changeRefusal(this.store, githubId);
   }
 
+  async unsignedSession(githubId: number) {
+    return op.unsignedSession(this.store, githubId);
+  }
+
   async prepareUpload(upload: UploadRequest) {
     return op.prepareUpload(this.store, upload);
   }

@@ -1,11 +1,16 @@
-/** Step 1 waits for the session and the ceremony's status before it offers anything. */
+/**
+ * Step 1 waits for the session and the ceremony's status before it offers anything. Once an
+ * account has contributed, step 5 is done only when its session is signed: one that ended unsigned
+ * (run by the CLI) keeps step 5 open.
+ */
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import type { Me } from "../../../../src/api";
 import { Journey } from "../../../../src/pages/home/journey";
 import { NOT_ANNOUNCED } from "../../../../src/pages/home/text";
 
-const render = (me: null | undefined, announced: boolean | undefined) =>
+const render = (me: Me | null | undefined, announced: boolean | undefined) =>
   renderToStaticMarkup(
     createElement(Journey, { me, config: undefined, announced, reloadMe: () => {} }),
   );
@@ -30,5 +35,36 @@ describe("the sign-in step", () => {
     expect(notAnnounced).toContain(NOT_ANNOUNCED);
     expect(notAnnounced).not.toContain('href="/auth/github"');
     expect(notAnnounced).not.toContain('aria-busy="true"');
+  });
+});
+
+const contributed = (unsignedSeq: number | null): Me => ({
+  ceremonyId: "test",
+  githubId: 1,
+  login: "alice",
+  linked: {
+    scheme: "sr25519",
+    account: "5EtLxhm6ev8FCeo9SwAD7Fjb6S7oKDoDTNCMxXvgCaMfPk2L",
+    linkedAt: 0,
+    changeRefusal: "already-linked",
+    unsignedSeq,
+  },
+});
+
+const doneSteps = (html: string) => html.split('aria-label="done"').length - 1;
+
+describe("the sign step after a contribution", () => {
+  it("stays open while the account's session is unsigned", () => {
+    const html = render(contributed(17), true);
+    expect(doneSteps(html)).toBe(4);
+    expect(html).toContain('aria-current="step"');
+    expect(html).not.toContain("Thank you.");
+  });
+
+  it("is done once the session is signed or can no longer be", () => {
+    const html = render(contributed(null), true);
+    expect(doneSteps(html)).toBe(5);
+    expect(html).not.toContain('aria-current="step"');
+    expect(html).toContain("Thank you.");
   });
 });
