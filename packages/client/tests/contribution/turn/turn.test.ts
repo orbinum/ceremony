@@ -58,6 +58,25 @@ describe("keepAlive", () => {
     expect(heart.lost()).toBeNull();
   });
 
+  it("beats on the schedule it is given, and stops it once lost", async () => {
+    const ticks: (() => void)[] = [];
+    const stop = vi.fn<() => void>();
+    const heartbeat = vi
+      .fn<() => Promise<unknown>>()
+      .mockResolvedValueOnce({ ok: true })
+      .mockRejectedValueOnce(refusal("not-your-slot"));
+    const heart = keepAlive({ heartbeat }, 15_000, (ms, fn) => {
+      expect(ms).toBe(15_000);
+      ticks.push(fn);
+      return stop;
+    });
+    await Promise.resolve();
+    ticks[0]!();
+    await vi.waitFor(() => expect(heart.lost()?.message).toMatch(/your turn ended/));
+    expect(heartbeat).toHaveBeenCalledTimes(2);
+    expect(stop).toHaveBeenCalledOnce();
+  });
+
   it("loses the turn on a refusal, not on one network failure", async () => {
     vi.useFakeTimers();
     const heartbeat = vi

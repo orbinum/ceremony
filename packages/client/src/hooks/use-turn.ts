@@ -2,8 +2,9 @@
  * One turn as the page drives it: `start` claims it, keeps it with heartbeats and contributes to
  * every circuit it offers (with the user's text as extra entropy); then `sign` attests with the
  * linked wallet (`picked` when the user chose it in the wallet dialog), or `skip` ends it without
- * signing, the contributions still counting as unattested. The work is `contribution`'s and
- * `attestation`'s; this hook keeps their state for React and the heartbeat until the turn ends,
+ * signing, the contributions still counting as unattested. The heartbeats and pauses are timed by
+ * the shared worker, so a turn running in a hidden tab keeps its pace. The work is `contribution`'s
+ * and `attestation`'s; this hook keeps their state for React and the heartbeat until the turn ends,
  * never beyond the page. Leaving the page mid-turn loses it, so the browser asks first. Whatever
  * fails, the turn is ended so it never lapses as a no-show. Circuits accepted in this session but
  * not by this run (an upload made before a reload) are signed by name. `onEnded`: the turn is over
@@ -24,9 +25,10 @@ import {
   keepAlive,
   type Progress,
   type SessionApi,
-  sleep,
 } from "../contribution";
 import { assertLinked, reconnect, type Wallet } from "../wallets";
+import { every } from "./every";
+import { tickSleep } from "./tick-sleep";
 import type { CircuitStages, TurnState } from "./types";
 
 const sessionApi: SessionApi = {
@@ -62,7 +64,7 @@ export function useTurn(me: api.Me, onEnded: () => void = () => {}) {
   };
 
   const end = async (seq: number) => {
-    await finish(sessionApi);
+    await finish(sessionApi, tickSleep);
     stopHeart();
     setState({ kind: "done", seq, attested: false, receipt: await receiptOf(seq) });
     onEnded();
@@ -84,7 +86,7 @@ export function useTurn(me: api.Me, onEnded: () => void = () => {}) {
       const order = view.slot.circuits.map((c) => c.circuit);
       setState({ kind: "running", seq, order, circuits, paused: false });
       await claim(sessionApi);
-      heart.current = keepAlive(sessionApi);
+      heart.current = keepAlive(sessionApi, undefined, every);
       const csHashes = await api.getCsHashes();
       const current = heart.current;
       const reported = new Set<CircuitName>();
@@ -96,7 +98,7 @@ export function useTurn(me: api.Me, onEnded: () => void = () => {}) {
           client: CLIENT,
           text,
           lost: () => current.lost(),
-          sleep,
+          sleep: tickSleep,
         },
         seq,
         (p: Progress) => {
@@ -123,7 +125,7 @@ export function useTurn(me: api.Me, onEnded: () => void = () => {}) {
       }
       setState({ kind: "signing", seq, accepted, earlier, resumed: false, busy: false });
     } catch (error) {
-      if (seq !== null) await finish(sessionApi).catch(() => undefined);
+      if (seq !== null) await finish(sessionApi, tickSleep).catch(() => undefined);
       stopHeart();
       setState({ kind: "failed", error });
       onEnded();
