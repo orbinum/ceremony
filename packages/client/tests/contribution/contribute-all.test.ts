@@ -1,13 +1,21 @@
 /**
  * A whole turn against a fake coordinator: every circuit in order, checked, uploaded and accepted;
  * rejections tried again; a bad head, a lost turn or a pause handled before anything is uploaded;
- * an earlier run's upload (left in verification by a reload) reported without its hashes; and the
- * bytes held zeroed.
+ * an earlier run's upload (left in verification by a reload) reported without its hashes; the
+ * bytes held zeroed; a download's progress in MB; and a circuit past the time limit (its download
+ * or its computation stopped) ending the turn before anything of it is uploaded.
  */
 import type { CircuitName } from "@orbinum-ceremony/core";
 import { describe, expect, it, vi } from "vitest";
+import type { DownloadControl } from "../../src/api";
 import { ApiError } from "../../src/api";
-import { CheckFailed, contributeAll, type Progress, type RunDeps } from "../../src/contribution";
+import {
+  CheckFailed,
+  CircuitTooSlow,
+  contributeAll,
+  type Progress,
+  type RunDeps,
+} from "../../src/contribution";
 import { chain, CIRCUIT_NAMES, FakeCoordinator, flip } from "../support";
 
 const CLIENT = { name: "test", version: "0.0.0", commit: "abcdef0" };
@@ -27,6 +35,13 @@ function depsFor(fake: FakeCoordinator, lost: () => Error | null = () => null): 
     sleep: async () => {},
   };
 }
+
+const hang = (control?: DownloadControl) =>
+  new Promise<Uint8Array>((_, reject) =>
+    control?.signal?.addEventListener("abort", () => reject(control.signal?.reason), {
+      once: true,
+    }),
+  );
 
 const stagesOf = (progress: Progress[], circuit: CircuitName) =>
   progress.filter((p) => p.circuit === circuit).map((p) => p.stage);
@@ -53,6 +68,7 @@ describe("contributeAll", () => {
       expect.any(Uint8Array),
       String(fake.seq),
       "my own text",
+      expect.any(AbortSignal),
     );
     expect(stagesOf(progress, "shield")).toEqual([
       "downloading",
@@ -137,5 +153,54 @@ describe("contributeAll", () => {
     };
     await contributeAll(depsFor(fake), fake.seq, () => {});
     expect(served.every((b) => b.every((x) => x === 0))).toBe(true);
+  });
+
+  it("shows a download's progress in MB", async () => {
+    const fake = new FakeCoordinator();
+    fake.download = async (_url: string, control?: DownloadControl) => {
+      control?.progress?.(8_800_000, 17_608_576);
+      control?.progress?.(8_800_001, 17_608_576);
+      return fake.headBytes();
+    };
+    const progress: Progress[] = [];
+    await contributeAll(depsFor(fake), fake.seq, (p) => progress.push(p));
+    const shown = progress.filter((p) => p.circuit === "shield" && p.stage === "downloading");
+    expect(shown).toEqual([
+      { circuit: "shield", stage: "downloading" },
+      { circuit: "shield", stage: "downloading", detail: "8.8 of 17.6 MB" },
+    ]);
+  });
+
+  it("ends the turn when a circuit's download runs past the time limit, uploading nothing of it", async () => {
+    const fake = new FakeCoordinator();
+    fake.download = async (_url: string, control?: DownloadControl) => hang(control);
+    let expire: (() => void) | undefined;
+    const deps = {
+      ...depsFor(fake),
+      after: (_ms: number, run: () => void) => ((expire = run), () => {}),
+    };
+    const turn = contributeAll(deps, fake.seq, () => {});
+    await new Promise((r) => setTimeout(r, 0));
+    expire?.();
+    await expect(turn).rejects.toThrow(CircuitTooSlow);
+    await expect(turn).rejects.toThrow("shield took more than 6 minutes");
+    expect(fake.uploads).toEqual([]);
+    expect(deps.compute).not.toHaveBeenCalled();
+  });
+
+  it("stops a computation that runs past the time limit, uploading nothing of it", async () => {
+    const fake = new FakeCoordinator();
+    let expire: (() => void) | undefined;
+    const deps = depsFor(fake);
+    deps.after = (_ms, run) => ((expire = run), () => {});
+    deps.compute = (_input, _name, _text, signal) =>
+      new Promise((_, reject) =>
+        signal?.addEventListener("abort", () => reject(signal.reason), { once: true }),
+      );
+    const turn = contributeAll(deps, fake.seq, () => {});
+    await new Promise((r) => setTimeout(r, 0));
+    expire?.();
+    await expect(turn).rejects.toThrow(CircuitTooSlow);
+    expect(fake.uploads).toEqual([]);
   });
 });

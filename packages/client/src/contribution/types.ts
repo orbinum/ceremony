@@ -4,9 +4,11 @@
  * worker, or a fake), how to wait (injected so the tests do not), and the one request and one
  * reply between the page and the contribution worker. The worker gets a copy of the head, so the
  * page keeps its own for the checks; `name` is printable ASCII, written into the new MPC entry.
+ * A download and a contribution stop when their signal aborts; `after` is the timer of a circuit's
+ * time limit (the real clock, where the tests inject their own).
  */
 import type { CircuitName, ClientInfo } from "@orbinum-ceremony/core";
-import type { Head, JobResult, Slot, UploadClaim } from "../api";
+import type { DownloadControl, Head, JobResult, Slot, UploadClaim } from "../api";
 
 export interface SessionApi {
   getSlot(): Promise<Slot>;
@@ -14,7 +16,7 @@ export interface SessionApi {
   heartbeat(): Promise<unknown>;
   finishSession(): Promise<unknown>;
   getHead(circuit: CircuitName): Promise<Head>;
-  download(url: string): Promise<Uint8Array>;
+  download(url: string, control?: DownloadControl): Promise<Uint8Array>;
   uploadContribution(
     circuit: CircuitName,
     output: Uint8Array,
@@ -28,7 +30,12 @@ export interface Computed {
   contributionHash: string;
 }
 
-export type Compute = (input: Uint8Array, name: string, text: string) => Promise<Computed>;
+export type Compute = (
+  input: Uint8Array,
+  name: string,
+  text: string,
+  signal?: AbortSignal,
+) => Promise<Computed>;
 
 export type Sleep = (ms: number) => Promise<void>;
 
@@ -40,6 +47,7 @@ export interface RunDeps {
   text: string;
   lost: () => Error | null;
   sleep: Sleep;
+  after?: (ms: number, run: () => void) => () => void;
 }
 
 export interface Accepted {

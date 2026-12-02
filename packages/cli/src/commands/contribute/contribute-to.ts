@@ -5,11 +5,15 @@
  * verifier's own pre-checks on the output, so a fault is caught before a byte is uploaded; the
  * upload; and its verdict. An answer lost after the upload landed is found by its verdict (this
  * session's latest upload of these exact bytes). The public bytes this process holds are zeroed and
- * their files removed whatever happens.
+ * their files removed whatever happens. The head's download resumes where a stalled connection
+ * stopped. From asking for the head until the upload lands, the circuit has the client's time
+ * limit (the snarkjs child gets what is left of it): past it the run stops and ends the session,
+ * so the line moves on; the verdict, which the coordinator bounds, is not counted.
  */
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
+  CLIENT_TIMING,
   type ContributionClaim,
   genesisLayoutOf,
   MAX_FILE_BYTES,
@@ -55,14 +59,23 @@ async function uploaded(
   }
 }
 
+const tooSlow = (circuit: string) =>
+  new Error(
+    `${circuit}: took more than ${CLIENT_TIMING.circuitLimitMs / 60_000} min (a slow connection or machine), so the session ends and the line moves on; what was accepted counts: join the line again and run this for the rest`,
+  );
+
 export async function contributeTo(step: Step): Promise<Attempt> {
-  const { who, circuit, seq, signal } = step;
-  const head = await headOf(who, circuit, signal);
+  const { who, circuit, seq } = step;
+  const deadline = Date.now() + CLIENT_TIMING.circuitLimitMs;
+  const limit = new AbortController();
+  const timer = setTimeout(() => limit.abort(tooSlow(circuit)), CLIENT_TIMING.circuitLimitMs);
+  const signal = AbortSignal.any([limit.signal, ...(step.signal ? [step.signal] : [])]);
   const dir = await mkdtemp(join(step.work, `${circuit}-`));
   let input: Uint8Array = new Uint8Array();
   let output: Uint8Array = new Uint8Array();
   try {
-    input = await fetchAnnounced(who.origin, head.url, head.outputSha256, MAX_FILE_BYTES);
+    const head = await headOf(who, circuit, signal);
+    input = await fetchAnnounced(who.origin, head.url, head.outputSha256, MAX_FILE_BYTES, signal);
     const params = readMpcParams(input);
     if (params.csHash !== step.csHash) {
       throw new Error(`${circuit}: the head is not the announced circuit's (csHash differs)`);
@@ -77,7 +90,11 @@ export async function contributeTo(step: Step): Promise<Attempt> {
     const inPath = join(dir, "head.zkey");
     const outPath = join(dir, "contribution.zkey");
     await writeFile(inPath, input, { mode: 0o600, flag: "wx" });
-    const contributionHash = await contribute(inPath, outPath, String(seq), "");
+    const contributionHash = await contribute(inPath, outPath, String(seq), "", {
+      timeoutMs: Math.max(1, deadline - Date.now()),
+    }).catch((error: unknown) => {
+      throw Date.now() >= deadline ? tooSlow(circuit) : error;
+    });
     output = new Uint8Array(await readFile(outPath));
     const claimed: ContributionClaim = {
       inputSha256: head.outputSha256,
@@ -95,10 +112,12 @@ export async function contributeTo(step: Step): Promise<Attempt> {
     if (!pre.ok || pre.index !== head.index + 1) {
       throw new Error(`${circuit}: the contribution fails its own check`);
     }
-    if (signal?.aborted) throw new Error("interrupted");
-    const why = await uploaded(step, claimed, output);
+    if (limit.signal.aborted) throw limit.signal.reason;
+    if (step.signal?.aborted) throw new Error("interrupted");
+    const why = await uploaded({ ...step, signal }, claimed, output);
+    clearTimeout(timer);
     if (why !== null) return { verdict: null, why };
-    const verdict = await settled(who, circuit, seq, claimed.outputSha256, signal);
+    const verdict = await settled(who, circuit, seq, claimed.outputSha256, step.signal);
     const summary: ContributionSummary = {
       circuit,
       index: head.index + 1,
@@ -107,7 +126,10 @@ export async function contributeTo(step: Step): Promise<Attempt> {
       contributionHash,
     };
     return { verdict, summary };
+  } catch (error) {
+    throw limit.signal.aborted ? limit.signal.reason : error;
   } finally {
+    clearTimeout(timer);
     input.fill(0);
     output.fill(0);
     await rm(dir, { recursive: true, force: true });
