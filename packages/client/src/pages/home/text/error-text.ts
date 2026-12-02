@@ -1,9 +1,11 @@
 /**
  * An error as one sentence for the page: a refusal a contributor can act on in their words, with
- * the queue's own numbers; any other refusal as the coordinator's message and code.
+ * the queue's own numbers; any other refusal as the coordinator's message and code. A coordinator
+ * out of reach is named as such, not as the browser's own wording ("Failed to fetch"); what the
+ * page polls clears once it is reached again.
  */
 import { type ApiErrorCode, QUEUE_RULES } from "@orbinum-ceremony/core";
-import { ApiError } from "../../../api";
+import { ApiError, UnreachableError } from "../../../api";
 
 const REFUSALS: Partial<Record<ApiErrorCode, string>> = {
   cooldown: `${QUEUE_RULES.noShowsForCooldown} turns passed without starting, so joining is paused for ${QUEUE_RULES.cooldownMs / 60_000} minutes. Join again when you can start right away.`,
@@ -23,6 +25,9 @@ const REFUSALS: Partial<Record<ApiErrorCode, string>> = {
 };
 
 export function errorText(e: unknown): string {
+  if (e instanceof UnreachableError) {
+    return "Could not reach the ceremony server. Check your connection; the page keeps checking on its own.";
+  }
   if (e instanceof ApiError) return REFUSALS[e.code] ?? `${e.message} (${e.code})`;
   if (e instanceof Error) return e.message;
   return String(e);

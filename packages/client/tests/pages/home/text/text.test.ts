@@ -1,10 +1,11 @@
 /**
- * What the page says: refusals in words a contributor can act on, sign-in outcomes (never a reason
+ * What the page says: refusals in words a contributor can act on, a server out of reach named as
+ * such (not the browser's "Failed to fetch"), sign-in outcomes (never a reason
  * text a link carries), and a linked ed25519 account with its Solana form.
  */
 import { QUEUE_RULES, ss58Address, toBase58 } from "@orbinum-ceremony/core";
-import { describe, expect, it } from "vitest";
-import { ApiError, signInOutcomeOf } from "../../../../src/api";
+import { describe, expect, it, vi } from "vitest";
+import { ApiError, getMe, signInOutcomeOf, UnreachableError } from "../../../../src/api";
 import {
   accountLine,
   errorText,
@@ -17,6 +18,17 @@ describe("errorText", () => {
   it("says what a contributor can do about a refusal, with the queue's own numbers", () => {
     const text = errorText(new ApiError(429, "cooldown", "cooldown"));
     expect(text).toContain(`${QUEUE_RULES.cooldownMs / 60_000} minutes`);
+  });
+
+  it("names a server it cannot reach, whatever the browser called the failure", async () => {
+    vi.stubGlobal("fetch", async () => Promise.reject(new TypeError("Failed to fetch")));
+    try {
+      const error = await getMe().catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(UnreachableError);
+      expect(errorText(error)).toMatch(/^Could not reach the ceremony server\./);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("falls back to the coordinator's message and code", () => {

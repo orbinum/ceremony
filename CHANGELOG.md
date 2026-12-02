@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- When the coordinator cannot be reached (a dropped connection, a phone that paused the page), the
+  page says so ("Could not reach the ceremony server…") instead of the browser's "Failed to fetch".
+
 ## [0.7.5] - 2026-12-02
 
 ### Fixed
