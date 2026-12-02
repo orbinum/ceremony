@@ -2,6 +2,6 @@
 export { attestSession } from "./attest-session";
 export { CLIENT } from "./constants";
 export { receiptFileName } from "./receipt-file-name";
-export { saveReceipt } from "./save-receipt";
+export { receiptUrl, saveReceipt } from "./save-receipt";
 export { StaleReceipt } from "./stale-receipt";
 export { type AttestApi, type Shown } from "./types";
