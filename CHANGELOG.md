@@ -17,6 +17,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`CeremonyDO.restart`) and retries once on the new code. The object's state is in storage; only
   calls in flight at that moment fail. This takes effect from the deploy after this one, once the
   running object has `restart`.
+- The receipt can be downloaded again after a reload. Step 5 offered it only right after the
+  turn ended, from what the page held; once reloaded it showed "Thank you" with no way to get it.
+  It now offers "Download the receipt", which fetches the account's latest session's receipt from
+  the new `GET /api/link/receipt`. The Worker finds that session in the transcript the object
+  already serves, so this release adds no object method the running object would lack.
 
 ## [0.7.4] - 2026-12-02
 

@@ -1,7 +1,8 @@
 /**
  * Session attestations: signed by the linked wallet (EIP-712 or sr25519), covering exactly the
  * session's accepted records, once; anything else changes neither the records nor the slot. A
- * session that ended unsigned is named to its account until it is signed.
+ * session that ended unsigned is named to its account until it is signed, and an account can
+ * download its latest session's receipt again.
  */
 import { runDurableObjectAlarm } from "cloudflare:test";
 import { env } from "cloudflare:workers";
@@ -33,6 +34,8 @@ import {
 } from "../../../support";
 
 const ALICE = 301;
+const CAROL = 311;
+const DAVE = 312;
 
 async function withContribution(githubId = ALICE) {
   const name = freshId("attest");
@@ -94,6 +97,32 @@ const stateOf = async (stub: ReturnType<typeof stubOf>) => ({
 });
 
 beforeEach(clearBuckets);
+
+describe("the account's own receipt (GET /api/link/receipt)", () => {
+  it("serves the latest session's receipt, before and after it is signed", async () => {
+    const { stub, as, wallet, seq } = await withContribution(CAROL);
+    const own = async () => json(await call("GET", "/api/link/receipt", CAROL, as));
+    expect((await own()).records.map((r: { type: string }) => r.type)).toEqual(["contribution"]);
+    expect((await own()).seq).toBe(seq);
+
+    const payload = await payloadOf(stub, CAROL, wallet.address, seq);
+    const signature = await signAttestationEvm(wallet, payload);
+    expect((await attest(as, CAROL, { payload, signature })).status).toBe(200);
+    expect((await own()).records.map((r: { type: string }) => r.type)).toEqual([
+      "contribution",
+      "attestation",
+    ]);
+  });
+
+  it("is not-found for an account with no contribution, and needs a signed-in caller", async () => {
+    const { as } = await withContribution(DAVE);
+    expect(await refusal(await call("GET", "/api/link/receipt", 302, as))).toEqual([
+      404,
+      "not-found",
+    ]);
+    expect((await call("GET", "/api/link/receipt", undefined, as)).status).toBe(401);
+  });
+});
 
 describe("attestation by an EIP-712 wallet", () => {
   it("closes the session with an attestation of exactly its accepted records, once", async () => {

@@ -5,14 +5,22 @@
  * turn ends, the slot and the account are read again. A session that ended unsigned (the CLI ends
  * its sessions without signing) reopens the sign step until it is signed or can no longer be. A
  * chime plays when three turns or fewer are left and when the turn comes. While a turn computes
- * or signs, a newer build waits to reload.
+ * or signs, a newer build waits to reload. After a reload, a recorded contribution's receipt can be
+ * downloaded again.
  */
 import { CEREMONY_LAYOUT } from "@orbinum-ceremony/core";
 import { useEffect } from "react";
 import { type Config, getSlot, leaveQueue, type Me } from "../../../api";
 import { usePoll, useTurn } from "../../../hooks";
 import { Step, type StepState, useHoldReload } from "../../../ui";
-import { CliOption, ContributeStep, QueueStep, SignStep, WalletStep } from "../steps";
+import {
+  CliOption,
+  ContributeStep,
+  QueueStep,
+  ReceiptDownload,
+  SignStep,
+  WalletStep,
+} from "../steps";
 import { accountLine, STEP_ABOUT, STEP_TITLES } from "../text";
 import { useQueueChimes } from "./use-queue-chimes";
 import { useTurnTitle } from "./use-turn-title";
@@ -120,6 +128,7 @@ export function LinkedJourney(props: { me: Me; config: Config | undefined; reloa
         last
       >
         {signing && <SignStep turn={turn} me={me} />}
+        {finished && kind !== "done" && <ReceiptDownload />}
       </Step>
     </ol>
   );

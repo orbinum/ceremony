@@ -1,7 +1,7 @@
 /**
  * Step 1 waits for the session and the ceremony's status before it offers anything. Once an
  * account has contributed, step 5 is done only when its session is signed: one that ended unsigned
- * (run by the CLI) keeps step 5 open.
+ * (run by the CLI) keeps step 5 open; once it is done, the receipt can be downloaded again.
  */
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -59,6 +59,7 @@ describe("the sign step after a contribution", () => {
     expect(doneSteps(html)).toBe(4);
     expect(html).toContain('aria-current="step"');
     expect(html).not.toContain("Thank you.");
+    expect(html).not.toContain("Download the receipt");
   });
 
   it("is done once the session is signed or can no longer be", () => {
@@ -66,5 +67,6 @@ describe("the sign step after a contribution", () => {
     expect(doneSteps(html)).toBe(5);
     expect(html).not.toContain('aria-current="step"');
     expect(html).toContain("Thank you.");
+    expect(html).toContain("Download the receipt");
   });
 });

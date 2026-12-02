@@ -6,6 +6,7 @@ export {
   issueCliToken,
   linkedWallet,
   linkWallet,
+  ownReceipt,
   type SignIn,
   startSignIn,
 } from "./identity";

@@ -2,7 +2,15 @@
 export { archivedFile, getArchive } from "./archive";
 export { getConfig } from "./get-config";
 export { ApiError, isTransient } from "./http";
-export { cliToken, getMe, linkNonce, linkWallet, signInOutcomeOf, signOut } from "./identity";
+export {
+  cliToken,
+  getMe,
+  getOwnReceipt,
+  linkNonce,
+  linkWallet,
+  signInOutcomeOf,
+  signOut,
+} from "./identity";
 export {
   download,
   getAnnouncementSha256,

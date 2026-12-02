@@ -3,5 +3,6 @@ export { cliCommand } from "./cli-command";
 export { CliOption } from "./cli-option";
 export { ContributeStep } from "./contribute-step";
 export { QueueStep } from "./queue-step";
+export { ReceiptDownload } from "./receipt-download";
 export { SignStep } from "./sign-step";
 export { WalletStep } from "./wallet-step";
