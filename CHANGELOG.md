@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- A turn moves on sooner after each circuit: the page polls the verifier's verdict every second
+  instead of every two, since the next circuit waits on it.
+
 ## [0.7.7] - 2026-12-02
 
 ### Added

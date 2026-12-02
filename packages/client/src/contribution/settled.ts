@@ -3,7 +3,7 @@
  * polled until it has one. A job that ended without an outcome yet (`null`) is as good as pending.
  */
 import type { CircuitName } from "@orbinum-ceremony/core";
-import { POLL_MS, VERDICT_FOR_MS } from "./constants";
+import { VERDICT_FOR_MS, VERDICT_POLL_MS } from "./constants";
 import { retrying } from "./retry";
 import type { RunDeps, Verdict } from "./types";
 
@@ -22,7 +22,7 @@ export async function settled(
       return { status: r.status, reason: r.reason };
     }
     // oxlint-disable-next-line no-await-in-loop
-    await deps.sleep(POLL_MS);
+    await deps.sleep(VERDICT_POLL_MS);
   }
   throw new Error(`${circuit}: no verdict after ${VERDICT_FOR_MS / 60_000} minutes`);
 }
