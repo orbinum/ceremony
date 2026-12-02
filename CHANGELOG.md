@@ -34,6 +34,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   beacon time and while the ceremony is not finalized), and step 5 reopens for it, built from its
   receipt, until it is signed.
 
+### Security
+
+- react-router 7.18.4 → 7.18.7: prototype pollution in its vendored turbo-stream deserializer
+  (GHSA-2rq8-3rm6-2w8f, GHSA-qhgm-jj2j-75wj, fixed in 7.18.5).
+- ws pinned to 8.23.1 under miniflare (the coordinator's tests and `wrangler dev`): automatic pong
+  replies could exhaust memory (GHSA-37g9-w4hg-h9qr, fixed in 8.23.0).
+
 ## [0.7.3] - 2026-11-28
 
 ### Added
