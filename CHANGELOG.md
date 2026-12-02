@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.9] - 2026-12-02
+
 ### Changed
 
 - A turn moves on sooner after each circuit: the page polls the verifier's verdict every second
@@ -21,6 +23,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the extra randomness box is now prefilled with random characters either way.
 - A turn keeps its pace in a background tab: its heartbeats and pauses are timed by the same worker
   as the line's polls.
+
+## [0.7.8] - 2026-12-02
+
+### Fixed
+
+- "Download the receipt" works in in-app browsers (a wallet's or a social app's WebView), where it
+  opened a broken `blob:` page (`ERR_FILE_NOT_FOUND`): such browsers ignore the `download`
+  attribute, and the page revoked the `blob:` URL at once. The receipt now downloads from the new
+  `GET /api/receipt/:seq/download`, the same JSON as an attachment, which download managers handle;
+  and a "View the receipt" link opens it for a browser that does not download at all.
 
 ## [0.7.7] - 2026-12-02
 

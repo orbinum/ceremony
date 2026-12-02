@@ -2,7 +2,8 @@
  * Session attestations: signed by the linked wallet (EIP-712 or sr25519), covering exactly the
  * session's accepted records, once; anything else changes neither the records nor the slot. A
  * session that ended unsigned is named to its account until it is signed, and an account can
- * download its latest session's receipt again.
+ * download its latest session's receipt again; a receipt downloads as an attachment from its own
+ * URL.
  */
 import { runDurableObjectAlarm } from "cloudflare:test";
 import { env } from "cloudflare:workers";
@@ -151,6 +152,13 @@ describe("attestation by an EIP-712 wallet", () => {
       "attestation",
     ]);
     expect(receipt.records.at(-1).chain).toBe(last?.chain);
+
+    const file = await call("GET", `/api/receipt/${seq}/download`, undefined, as);
+    expect(file.headers.get("content-disposition")).toBe(
+      `attachment; filename="${receipt.ceremony_id}-session-${seq}-receipt.json"`,
+    );
+    expect(await json(file)).toEqual(receipt);
+    expect((await call("GET", `/api/receipt/${seq + 1}/download`, undefined, as)).status).toBe(404);
   });
 
   it("names a session that ended unsigned until it is signed, never the slot still held", async () => {
