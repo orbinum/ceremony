@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   minute; the others leave the line without penalty and may join again. For a minute after the
   coordinator restarts, everyone counts as there. The automatic start is unchanged: a page that is
   open is still given its turn and starts it on its own.
+- A page that comes back to find itself out of the line says why: it stopped checking in for over
+  a minute (a closed or sleeping tab, a locked phone), or its turn passed unstarted; joining or
+  leaving on purpose clears it.
+
 ## [0.7.12] - 2026-12-02
 
 ### Fixed

@@ -1,14 +1,15 @@
 /**
  * The five steps for a signed-in account with a linked wallet: each is done, current or upcoming
  * from what the coordinator (the account's slot) and the turn say, and only the current one asks
- * for anything. The turn's state belongs here, shared by the contribute and sign steps; when a
- * turn ends, the slot and the account are read again. A session that ended unsigned (the CLI ends
- * its sessions without signing) reopens the sign step until it is signed or can no longer be. A
- * chime plays when three turns or fewer are left and when the turn comes. While a turn computes
- * or signs, a newer build waits to reload, and from joining the line to the end of the turn the
- * screen is kept on where the browser allows it. Whoever is next polls the line faster, and the
- * turn starts on its own unless that is turned off. After a reload, a recorded contribution's receipt can be
- * downloaded again.
+ * for anything. The turn's state belongs here, shared by the contribute and sign steps; when a turn
+ * ends, the slot and the account are read again. A session that ended unsigned (the CLI ends its
+ * sessions without signing) reopens the sign step until it is signed or can no longer be. A chime
+ * plays when three turns or fewer are left and when the turn comes. While a turn computes or signs,
+ * a newer build waits to reload, and from joining the line to the end of the turn the screen is
+ * kept on where the browser allows it. Whoever is next polls the line faster, and the turn starts
+ * on its own unless that is turned off. After a reload, a recorded contribution's receipt can be
+ * downloaded again. If the line let go of this account while the page was away (it stopped checking
+ * in, or the turn passed unstarted), the line's step says so.
  */
 import { CEREMONY_LAYOUT } from "@orbinum-ceremony/core";
 import { useEffect, useState } from "react";
@@ -26,6 +27,7 @@ import {
 import { accountLine, STEP_ABOUT, STEP_TITLES } from "../text";
 import { LINE_POLL_MS, NEXT_POLL_MS } from "./constants";
 import { useAutoStart } from "./use-auto-start";
+import { useDroppedFromLine } from "./use-dropped-from-line";
 import { useQueueChimes } from "./use-queue-chimes";
 import { useTurnTitle } from "./use-turn-title";
 import { useWakeLock } from "./use-wake-lock";
@@ -58,6 +60,7 @@ export function LinkedJourney(props: { me: Me; config: Config | undefined; reloa
     turnWaiting && session ? session.seq : null,
     turn.start,
   );
+  const [dropped, forgetDropped] = useDroppedFromLine(me.ceremonyId, slot);
   useTurnTitle(turnWaiting);
   useQueueChimes(slot?.position ?? null, turnWaiting);
   const working = kind === "running" || (turn.state.kind === "signing" && !turn.state.resumed);
@@ -98,6 +101,8 @@ export function LinkedJourney(props: { me: Me; config: Config | undefined; reloa
               siteKey={props.config?.turnstileSiteKey}
               autoStart={autoStart}
               onAutoStart={setAutoStart}
+              dropped={dropped}
+              onForget={forgetDropped}
             />
             {slot.phase === "OPEN" && <CliOption />}
           </>
@@ -115,6 +120,7 @@ export function LinkedJourney(props: { me: Me; config: Config | undefined; reloa
             slot={slot}
             autoStart={autoStart}
             onSkip={async () => {
+              forgetDropped();
               await leaveQueue();
               slotPoll.reload();
             }}
