@@ -29,6 +29,7 @@ export const identityFrom = (cli: boolean) =>
       c.set("login", id.login);
       c.set("via", "cli");
       c.set("until", id.exp);
+      c.set("cliMac", id.mac);
       return next();
     }
     const session = sessionOf(c);

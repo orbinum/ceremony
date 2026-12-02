@@ -3,6 +3,7 @@
  * sent as JSON. Resolves with the JSON answer, typed and not validated (see `types.ts`).
  */
 import { answerOf } from "./answer-of";
+import { reach } from "./reach";
 
 export async function call<T>(
   method: "GET" | "POST",
@@ -15,5 +16,5 @@ export async function call<T>(
     init.headers = { "content-type": "application/json", ...headers };
     init.body = JSON.stringify(body);
   }
-  return answerOf<T>(await fetch(path, init));
+  return answerOf<T>(await reach(path, init));
 }

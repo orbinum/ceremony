@@ -24,7 +24,7 @@ export function ContributeStep(props: { turn: Turn; slot: Slot; onSkip: () => Pr
         )}
         <Circuits order={state.order} circuits={state.circuits} />
         <Notice tone="info">
-          Keep this tab open and your computer awake until every circuit is done.
+          Keep this tab open and in front, with your device awake, until every circuit is done.
         </Notice>
       </>
     );

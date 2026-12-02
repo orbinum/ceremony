@@ -1,13 +1,14 @@
 /**
  * `/auth`: sign-in with GitHub, its callback, and sign-out, limited per client network (each
- * callback costs a GitHub token request). The outcome goes back as `/?auth=…`.
+ * callback costs a GitHub token request). The outcome goes back as `/?auth=…`. Signing out also
+ * revokes the account's CLI tokens.
  */
 import { signInQuery } from "@orbinum-ceremony/core";
 import { Hono } from "hono";
-import { completeSignIn, startSignIn } from "../actions";
+import { completeSignIn, revokeCliTokens, startSignIn } from "../actions";
 import type { AppEnv } from "../env";
 import { byNetwork, rateLimit } from "../middleware";
-import { endSession, recallOAuth, rememberOAuth, startSession } from "../session";
+import { endSession, recallOAuth, rememberOAuth, sessionOf, startSession } from "../session";
 
 const originOf = (url: string) => new URL(url).origin;
 
@@ -28,7 +29,9 @@ export const auth = new Hono<AppEnv>()
     if (profile) startSession(c, profile.id, profile.login);
     return c.redirect(`/?${signInQuery(outcome)}`);
   })
-  .post("/logout", (c) => {
+  .post("/logout", async (c) => {
+    const session = sessionOf(c);
+    if (session) await revokeCliTokens(c.env, session.gid);
     endSession(c);
     return c.json({ ok: true });
   });

@@ -3,5 +3,5 @@
  * (what each method does) → store (state, commit, publication, public copies) → db (SQLite). A
  * layer imports only lower ones.
  */
-export { CeremonyDO, ceremony } from "./object";
+export { CeremonyDO, ceremony, lacksMethod } from "./object";
 export type { Outcome } from "./operations";

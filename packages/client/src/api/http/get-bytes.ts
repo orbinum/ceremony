@@ -3,9 +3,10 @@
  * a stale copy (a leftover the coordinator replaced) would fail its hash check and end the turn.
  */
 import { answerOf } from "./answer-of";
+import { reach } from "./reach";
 
 export async function getBytes(path: string): Promise<Uint8Array> {
-  const r = await fetch(path, { credentials: "same-origin", cache: "no-cache" });
+  const r = await reach(path, { credentials: "same-origin", cache: "no-cache" });
   if (!r.ok) await answerOf(r);
   return new Uint8Array(await r.arrayBuffer());
 }

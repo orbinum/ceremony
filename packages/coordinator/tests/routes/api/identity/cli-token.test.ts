@@ -1,7 +1,9 @@
 /**
  * A contributor's CLI token: minted only in the browser for a linked identity, never longer than its
  * session; accepted only on the routes a CLI drives (its place in line, the slot, heads, uploads as
- * `cli`, results), refused everywhere else, and never stretched by a cookie.
+ * `cli`, results), refused everywhere else, and never stretched by a cookie. Only the latest token
+ * works, and signing out revokes it; a token minted before tokens were tracked works until it
+ * expires.
  */
 import { runDurableObjectAlarm } from "cloudflare:test";
 import { env } from "cloudflare:workers";
@@ -56,6 +58,40 @@ const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
 
 const mint = (cookie = sessionCookie(ALICE), headers: Record<string, string> = {}) =>
   call("POST", CONTRIBUTOR_PATHS.cliToken, undefined, { ceremony: name, cookie, headers });
+
+const LONG = () => sessionCookie(ALICE, "user-901", { ttlMs: 45 * 60_000 });
+
+const meWith = async (token: string) =>
+  (await call("GET", CONTRIBUTOR_PATHS.me, undefined, { ceremony: name, headers: bearer(token) }))
+    .status;
+
+describe("revoking CLI tokens", () => {
+  it("keeps only the latest token: a newer one ends the one before", async () => {
+    expect(await meWith(cliToken(ALICE))).toBe(200);
+    const first = (await json(await mint(LONG()))).token as string;
+    expect(await meWith(cliToken(ALICE))).toBe(401);
+    expect(await meWith(first)).toBe(200);
+    const second = (await json(await mint(LONG()))).token as string;
+    const replaced = await call("GET", CONTRIBUTOR_PATHS.me, undefined, {
+      ceremony: name,
+      headers: bearer(first),
+    });
+    expect(await refusal(replaced)).toEqual([401, "unauthenticated"]);
+    expect(await meWith(second)).toBe(200);
+  });
+
+  it("revokes the account's token when it signs out", async () => {
+    const token = (await json(await mint(LONG()))).token as string;
+    const out = await call("POST", "/auth/logout", undefined, {
+      ceremony: name,
+      cookie: LONG(),
+    });
+    expect(out.status).toBe(200);
+    expect(await meWith(token)).toBe(401);
+    const again = (await json(await mint(LONG()))).token as string;
+    expect(await meWith(again)).toBe(200);
+  });
+});
 
 describe("minting a CLI token", () => {
   it("issues one to a signed-in, linked identity, never past its session", async () => {

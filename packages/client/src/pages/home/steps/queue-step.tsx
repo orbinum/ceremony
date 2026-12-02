@@ -56,19 +56,30 @@ export function QueueStep(props: {
   if (slot?.position != null) {
     return (
       <>
-        <div className="flex items-center gap-3 border border-border bg-surface p-4 sm:gap-4">
-          <span className="font-sans text-3xl font-black text-accent">#{slot.position}</span>
-          <p className="text-xs text-muted">
-            {slot.position === 1 ? "You are next." : "Your place in line."} Stay on this page: when
-            your turn comes you have {CLAIM_S} seconds to start it. A chime plays when three turns
-            are left and again when yours comes, and this tab's title will tell you.
-          </p>
-        </div>
-        <Button wide variant="secondary" disabled={busy} onClick={() => void act(leaveQueue)}>
-          Leave the line
-        </Button>
-        <div>
-          <SoundToggle />
+        <div className="border border-border bg-surface">
+          <div className="flex items-center gap-4 p-4">
+            <span className="font-sans text-3xl font-black text-accent">#{slot.position}</span>
+            <div className="min-w-0 text-xs">
+              <p className="font-medium text-text">
+                {slot.position === 1 ? "You are next." : "Your place in line."}
+              </p>
+              <p className="mt-0.5 text-muted">
+                Keep this page open: when your turn comes, you have {CLAIM_S} seconds to start it.
+                <span className="sm:hidden"> Keep it in front with the screen on.</span>
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-2">
+            <SoundToggle />
+            <Button
+              variant="secondary"
+              size="compact"
+              disabled={busy}
+              onClick={() => void act(leaveQueue)}
+            >
+              Leave the line
+            </Button>
+          </div>
         </div>
         {errors}
       </>

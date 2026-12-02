@@ -19,6 +19,7 @@ import {
   respond,
 } from "../../../http";
 import { browserOnly, contributor, rateLimit } from "../../../middleware";
+import { currentCliToken } from "./current-cli-token";
 
 const MAX_ATTESTATION_BYTES = 64 * 1024;
 
@@ -26,7 +27,7 @@ const slotEvent = (type: "heartbeat" | "finish") => async (c: Context<AppEnv>) =
   respond(c, await ceremony(c.env).apply({ type, githubId: c.get("githubId") }));
 
 export const session = new Hono<AppEnv>()
-  .use(contributor)
+  .use(contributor, currentCliToken)
   .post("/claim", rateLimit("ACTION_LIMIT"), async (c) =>
     respond(c, await claimTurn(c.env, c.get("githubId"), (p) => c.executionCtx.waitUntil(p))),
   )

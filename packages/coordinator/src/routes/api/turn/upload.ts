@@ -4,9 +4,10 @@ import { receiveUpload } from "../../../actions";
 import type { AppEnv } from "../../../env";
 import { answer, circuitParam, uploadInput } from "../../../http";
 import { contributor, rateLimit } from "../../../middleware";
+import { currentCliToken } from "./current-cli-token";
 
 export const upload = new Hono<AppEnv>()
-  .use(contributor)
+  .use(contributor, currentCliToken)
   .put("/:circuit", rateLimit("UPLOAD_LIMIT"), circuitParam, uploadInput, async (c) =>
     answer(
       c,

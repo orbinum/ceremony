@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- A CLI token can be revoked. Only the latest token an account created works: creating a new one
+  ends the one before, and signing out ends it too, at once rather than when it expires (two
+  contributors had posted theirs in screenshots). The Durable Object keeps each account's current
+  token by its MAC (`cli_tokens`); the queue, session and upload routes refuse any other with
+  `unauthenticated`. Tokens created before this release keep working until they expire, so a CLI
+  running during the deploy is not cut off; and while the object still runs an older release, tokens
+  are accepted as before.
+- When the coordinator cannot be reached (a dropped connection, a phone that paused the page), the
+  page says so ("Could not reach the ceremony server…") instead of the browser's "Failed to fetch".
+- On phones: the screen is kept on (Screen Wake Lock, where the browser has it) from joining the
+  line to the end of the turn, since a locked phone pauses the page and the turn passes on; the
+  line's step also says to keep the tab in front with the screen on.
+
 ## [0.7.5] - 2026-12-02
 
 ### Fixed

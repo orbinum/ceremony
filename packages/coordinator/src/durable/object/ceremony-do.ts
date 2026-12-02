@@ -104,6 +104,14 @@ export class CeremonyDO extends DurableObject<Env> {
     return op.changeRefusal(this.store, githubId);
   }
 
+  async cliTokenCurrent(githubId: number, mac: string) {
+    return op.cliTokenCurrent(this.store, githubId, mac);
+  }
+
+  async replaceCliToken(githubId: number, mac: string | null) {
+    op.replaceCliToken(this.store, githubId, mac);
+  }
+
   async unsignedSession(githubId: number) {
     return op.unsignedSession(this.store, githubId);
   }

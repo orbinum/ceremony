@@ -1,7 +1,7 @@
 /** What each of the object's methods does, over durable/store. */
 export { tick } from "./clock";
 export { finalize, finals, holdFinalWrite, releaseFinalWrite } from "./finalize";
-export { changeRefusal, issueNonce, link, linked } from "./link";
+export { changeRefusal, cliTokenCurrent, issueNonce, link, linked, replaceCliToken } from "./link";
 export { done, refuse } from "./outcome";
 export { apply, attest, configure, setupOf, snapshot, unsignedSession } from "./queue";
 export { spendOAuthState, spendRequestMac } from "./single-use";
