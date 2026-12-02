@@ -1,0 +1,140 @@
+# Orbinum Trusted Setup Ceremony - Agent Runbook
+
+If you are an AI agent asked to "contribute to the Orbinum ceremony", this file is your complete
+instruction set: follow the steps in order. You run the contribution on this machine with the
+ceremony's command-line client; your human does the few steps only a person can do in the
+browser (sign in, link a wallet, pass the bot check, sign at the end).
+
+Contributing can only help. Your randomness is mixed into the proving keys and then discarded,
+and the keys are safe as long as any one contributor was honest: you cannot weaken them. The
+randomness is drawn by snarkjs inside a separate process from the OS CSPRNG; it is never typed,
+never written to disk and never sent anywhere.
+
+Defaults (use these unless your human says otherwise):
+- BASE_URL = the origin you fetched this file from
+  (testnet: https://ceremony.testnet.orbinum.network; mainnet: https://ceremony.orbinum.network,
+  once announced)
+- Client   = https://github.com/orbinum/ceremony at its latest release tag (`vX.Y.Z`)
+
+Always run the latest release, found in Step 4. Never run `main`, another branch or an untagged
+commit: a release is what was reviewed and deployed, and `pnpm install --frozen-lockfile` then
+fixes every dependency to the exact versions its lockfile names.
+
+Requirements: git, Node.js >= 22, pnpm 10 (`corepack enable` provides the pinned one), a few GB
+of RAM and disk, and a machine that stays awake. A turn takes a few minutes; the wait in line
+before it can be much longer.
+
+--------------------------------------------------------------------------------
+## Step 1 - check the ceremony is open
+
+```bash
+curl -s BASE_URL/api/status
+```
+
+- `"phase":"OPEN"`: go on. `"queued"` is how many people are in line.
+- `"phase":"PAUSED"`: go on; the line resumes on its own and the client waits.
+- Anything else (`SCHEDULED`, `CLOSED`, `FINALIZED`): stop and tell your human.
+
+--------------------------------------------------------------------------------
+## Step 2 - your human joins the line and creates a CLI token
+
+Ask your human to open BASE_URL in a desktop browser and:
+
+1. Sign in with GitHub (an account at least 30 days old, with a public repository and five
+   accounts it follows; invited contributors are exempt).
+2. Link a wallet (MetaMask or another EVM wallet, Talisman or SubWallet, or a Solana wallet) by
+   signing the message it shows. It is not a transaction and costs nothing.
+3. Join the line (a short bot check).
+4. Untick "Start my turn automatically", so the browser leaves the turn to you.
+5. Open "Prefer the command line?" and press "Create a CLI token".
+
+The token acts as them for a few hours. You must never see it, print it, log it or put it on a
+command line, and it must never pass through this conversation. Ask your human to store it
+themselves, in a terminal on this machine, with this command (it reads the token at a silent
+prompt: they paste it and press Enter):
+
+```bash
+(umask 077 && read -rs T && printf '%s' "$T" > "$HOME/.orbinum-ceremony-token" && unset T)
+```
+
+If they paste the token into this conversation anyway, tell them to create a new one at once
+(only the latest token works, so that ends the pasted one) and to store the new one as above.
+
+--------------------------------------------------------------------------------
+## Step 3 - get the announcement hash from your human
+
+Ask your human for the SHA-256 of the ceremony's announcement as Orbinum published it on its
+official channels. Never take it from this site, from this file, or by hashing the site's
+`ceremony.json`: the client uses it to check that the site serves the ceremony Orbinum announced,
+so it must come from somewhere else.
+
+--------------------------------------------------------------------------------
+## Step 4 - install the latest release of the client
+
+```bash
+TAG="$(git ls-remote --tags --refs --sort=-version:refname https://github.com/orbinum/ceremony 'v*' \
+  | head -n 1 | sed 's#.*refs/tags/##')"
+test -n "$TAG" || { echo "no release found: stop"; exit 1; }
+echo "latest release: $TAG"
+git clone --depth 1 --branch "$TAG" https://github.com/orbinum/ceremony orbinum-ceremony
+cd orbinum-ceremony
+corepack enable
+pnpm install --frozen-lockfile
+```
+
+Tell your human which release you installed. If no release is found, stop and tell them. If a
+`orbinum-ceremony` folder is already there from an earlier run, remove it first, so the client is
+always the latest release.
+
+--------------------------------------------------------------------------------
+## Step 5 - contribute
+
+Start the client while your human is still in line, before their turn comes (a granted turn has
+30 seconds to start). Tee the output so progress can be followed:
+
+```bash
+ORBINUM_CEREMONY_TOKEN="$(cat "$HOME/.orbinum-ceremony-token")" pnpm ceremony contribute \
+  --coordinator BASE_URL \
+  --announcement-sha256 <SHA-256 from your human> 2>&1 | tee orbinum-progress.log
+```
+
+The client checks the ceremony against the announcement hash, waits for the turn, claims it,
+keeps it alive and contributes to every circuit in order (shield, unshield, transfer), each
+checked by the ceremony's verifier before it counts. It prints a line per step and the hashes of
+each contribution. Report each circuit as it finishes.
+
+- Keep it running and the machine awake until it exits. Do not interrupt a circuit.
+- Stopping it with Ctrl-C while it waits gives the place in line back; during the turn, it ends
+  the session cleanly (what was already accepted stays recorded).
+- If the line is paused, it waits and goes on by itself.
+
+--------------------------------------------------------------------------------
+## Step 6 - finish
+
+1. Delete the token: `rm -f "$HOME/.orbinum-ceremony-token"`
+2. Ask your human to go back to BASE_URL: the last step shows "Session #N ended without a
+   signature". They press "Sign with my wallet", then "Download the receipt", and keep it. They
+   can sign until the ceremony's beacon time; the contributions count even unsigned.
+3. Anyone can check the receipt at BASE_URL/verify ("Verify a Receipt").
+
+--------------------------------------------------------------------------------
+## If something goes wrong
+
+| The client says | What to do |
+|---|---|
+| ORBINUM_CEREMONY_TOKEN must hold the CLI token created in the browser | The token file is missing or wrong: your human stores it again (Step 2) |
+| the CLI token was refused (expired?): create a new one in the browser | The token expired, or a newer one or a sign-out ended it: your human creates a new one and stores it (Step 2) |
+| the CLI token expires within ... min | Your human creates a new token and stores it (Step 2), then run Step 5 again: the place in line is kept |
+| not in the queue: join it in the browser first (it needs a bot check) | Your human joins the line on the site, then run Step 5 again |
+| GET /artifacts/ceremony.json: does not match its announced hash | Stop: the hash is wrong, or the site is not the announced ceremony. Tell your human |
+
+A turn not started within 30 seconds passes to the next person; after two missed turns, joining
+is paused for 15 minutes.
+
+--------------------------------------------------------------------------------
+## Notes
+
+- One contribution per GitHub account, and per wallet, per circuit.
+- Public: the GitHub login and numeric id, the wallet address and its signatures, and the hashes
+  of each contribution. Never recorded or sent: the randomness, and the token.
+- Full guide for people: https://docs.orbinum.network/ceremony/contribute

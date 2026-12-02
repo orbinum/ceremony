@@ -1,11 +1,11 @@
 /**
- * The phone menu: everything the header holds from sm up (the pages, the network, the account),
- * as rows with 40 px+ targets.
+ * The phone menu: everything the header holds from sm up (the pages and the agent runbook, the
+ * network, the account), as rows with 40 px+ targets.
  */
 import { NavLink } from "react-router";
 import type { Config } from "../../api";
 import { Button } from "../../ui";
-import { PAGES } from "./constants";
+import { AGENTS, PAGES } from "./constants";
 import { MenuLabel } from "./menu-label";
 import { NetworkList } from "./network-list";
 import type { Account } from "./types";
@@ -37,6 +37,12 @@ export function PhoneMenu(props: {
             {p.label}
           </NavLink>
         ))}
+        <a
+          href={AGENTS.href}
+          className="flex h-11 items-center px-3 text-sm text-muted transition-colors hover:bg-overlay-hover"
+        >
+          {AGENTS.label}
+        </a>
       </nav>
       {props.network && (
         <div className="mx-auto max-w-6xl px-1">

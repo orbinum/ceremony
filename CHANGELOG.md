@@ -16,6 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   exactly the session's contributions (EIP-712, sr25519 and ed25519). It works for the current
   ceremony and archived ones, and points to the full verification for an independent check. Core
   gains `validateReceipt` and `checkReceipt`.
+- "For Agents" (`/llms.txt`, in the header): a runbook for AI agents asked to contribute. The
+  person signs in, links a wallet, joins the line and signs at the end; the agent installs the
+  latest release of the command-line client (its newest `v*` tag, with the lockfile's exact
+  dependencies) and contributes. The token never passes through the agent's conversation or
+  command line, and the announcement hash comes from the person, never from the site.
 
 ## [0.7.10] - 2026-12-02
 
