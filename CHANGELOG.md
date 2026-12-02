@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A turn moves on sooner after each circuit: the page polls the verifier's verdict every second
   instead of every two, since the next circuit waits on it.
+- Whoever is next in line sees their turn sooner: their page polls the line every 2 seconds instead
+  of 5, so the 30 seconds to start begin when the turn is granted, not up to 5 seconds later.
 
 ## [0.7.7] - 2026-12-02
 
