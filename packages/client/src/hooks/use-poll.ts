@@ -1,5 +1,9 @@
-/** A value loaded now, then every `everyMs` while the page is open, and on demand. */
+/**
+ * A value loaded now, then every `everyMs` while the page is open (on time even in a hidden tab, see
+ * `every`), and on demand.
+ */
 import { useEffect, useState } from "react";
+import { every } from "./every";
 
 export function usePoll<T>(load: () => Promise<T>, everyMs: number) {
   const [data, setData] = useState<T>();
@@ -13,10 +17,10 @@ export function usePoll<T>(load: () => Promise<T>, everyMs: number) {
         (e: unknown) => live && setError(e),
       );
     void run();
-    const timer = setInterval(run, everyMs);
+    const stop = every(everyMs, () => void run());
     return () => {
       live = false;
-      clearInterval(timer);
+      stop();
     };
   }, [load, everyMs]);
 

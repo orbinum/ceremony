@@ -4,6 +4,7 @@ export { CopyButton } from "./copy-button";
 export { Logo } from "./logo";
 export { Modal } from "./modal";
 export { Notice } from "./notice";
+export { notify, NotifyToggle } from "./notify";
 export { Skeleton } from "./skeleton";
 export { playChime, SoundToggle, unlockSound } from "./sound";
 export { Step, type StepState } from "./step";

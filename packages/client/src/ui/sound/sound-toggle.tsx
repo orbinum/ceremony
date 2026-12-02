@@ -1,6 +1,6 @@
 /**
  * Turns the chimes on or off in this browser, as a speaker that is crossed out when off; turning
- * them on plays one, so it is heard. It says when they play, so the line's step need not.
+ * them on plays one, so it is heard.
  */
 import { useState } from "react";
 import { SOUND_KEY } from "./constants";
@@ -41,10 +41,7 @@ export function SoundToggle() {
           <path d="m16 9 6 6m0-6-6 6" />
         )}
       </svg>
-      <span>
-        <span className="font-medium text-text">Sound alerts {on ? "on" : "off"}</span>
-        <span className="hidden sm:inline"> · at 3 turns left and on your turn</span>
-      </span>
+      <span className="font-medium text-text">Sound alerts {on ? "on" : "off"}</span>
     </button>
   );
 }
