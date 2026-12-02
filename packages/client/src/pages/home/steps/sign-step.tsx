@@ -10,6 +10,7 @@ import { Button, Notice } from "../../../ui";
 import { ChooseWallet, familiesOf } from "../../../wallets";
 import { ConnectWalletModal } from "../wallet-dialog";
 import { errorText } from "../text";
+import { ReceiptViewLink } from "./receipt-view-link";
 import type { Turn } from "./types";
 
 export function SignStep({ turn, me }: { turn: Turn; me: Me }) {
@@ -29,9 +30,12 @@ export function SignStep({ turn, me }: { turn: Turn; me: Me }) {
           </p>
         </div>
         {receipt && (
-          <Button wide variant="secondary" onClick={() => saveReceipt(receipt)}>
-            Download the receipt
-          </Button>
+          <>
+            <Button wide variant="secondary" onClick={() => saveReceipt(receipt)}>
+              Download the receipt
+            </Button>
+            <ReceiptViewLink seq={receipt.seq} />
+          </>
         )}
       </>
     );
