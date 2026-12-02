@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.6] - 2026-12-02
+
 ### Changed
 
 - A CLI token can be revoked. Only the latest token an account created works: creating a new one
@@ -21,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On phones: the screen is kept on (Screen Wake Lock, where the browser has it) from joining the
   line to the end of the turn, since a locked phone pauses the page and the turn passes on; the
   line's step also says to keep the tab in front with the screen on.
+- The line's step is one card: the place in line with one instruction, and a footer with the sound
+  switch (a speaker icon that says when the chimes play) and "Leave the line", instead of loose rows.
 
 ## [0.7.5] - 2026-12-02
 
