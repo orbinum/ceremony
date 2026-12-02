@@ -1,5 +1,6 @@
 /**
- * The line's step: join it, wait for the turn, or leave. `siteKey` is the deployment's Turnstile
+ * The line's step: join it, wait for the turn (which starts on its own unless that is unticked
+ * here), or leave. `siteKey` is the deployment's Turnstile
  * site key (`null`: no check, a local run; `undefined`: not known yet). Joining waits for a solve;
  * each attempt spends its token and gets a fresh widget.
  */
@@ -16,6 +17,8 @@ export function QueueStep(props: {
   error: unknown;
   reload: () => void;
   siteKey: string | null | undefined;
+  autoStart: boolean;
+  onAutoStart: (on: boolean) => void;
 }) {
   const { slot, siteKey } = props;
   const [busy, setBusy] = useState(false);
@@ -72,8 +75,19 @@ export function QueueStep(props: {
                   Keep this page in front with the screen on: a chime tells you at 3 turns left and
                   when your turn comes.
                 </span>{" "}
-                Then you have {CLAIM_S} seconds to start.
+                {props.autoStart
+                  ? "Your turn then starts on its own."
+                  : `Then you have ${CLAIM_S} seconds to start.`}
               </p>
+              <label className="mt-2 flex cursor-pointer items-center gap-2 text-text">
+                <input
+                  type="checkbox"
+                  checked={props.autoStart}
+                  onChange={(e) => props.onAutoStart(e.target.checked)}
+                  className="h-4 w-4 accent-current"
+                />
+                Start my turn automatically
+              </label>
             </div>
           </div>
           <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-2">

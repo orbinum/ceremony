@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.9] - 2026-12-02
+
+### Changed
+
+- A turn moves on sooner after each circuit: the page polls the verifier's verdict every second
+  instead of every two, since the next circuit waits on it.
+- Whoever is next in line sees their turn sooner: their page polls the line every 2 seconds instead
+  of 5, so the 30 seconds to start begin when the turn is granted, not up to 5 seconds later.
+- A turn starts on its own, 5 seconds after it is granted, with random extra randomness: "Start my
+  turn automatically" in the line's card, ticked by default and remembered in this browser. It saves
+  the seconds a contributor takes to notice and press Start, and turns that would pass on unstarted.
+  The automatic start never joins a turn already claimed (a CLI waiting for the same turn polls every
+  3 seconds and claims it first) and then stops without ending that turn. Untick it to start by hand;
+  the extra randomness box is now prefilled with random characters either way.
+- A turn keeps its pace in a background tab: its heartbeats and pauses are timed by the same worker
+  as the line's polls.
+
 ## [0.7.8] - 2026-12-02
 
 ### Fixed

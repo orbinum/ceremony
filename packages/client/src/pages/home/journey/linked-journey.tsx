@@ -6,11 +6,12 @@
  * its sessions without signing) reopens the sign step until it is signed or can no longer be. A
  * chime plays when three turns or fewer are left and when the turn comes. While a turn computes
  * or signs, a newer build waits to reload, and from joining the line to the end of the turn the
- * screen is kept on where the browser allows it. After a reload, a recorded contribution's receipt can be
+ * screen is kept on where the browser allows it. Whoever is next polls the line faster, and the
+ * turn starts on its own unless that is turned off. After a reload, a recorded contribution's receipt can be
  * downloaded again.
  */
 import { CEREMONY_LAYOUT } from "@orbinum-ceremony/core";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { type Config, getSlot, leaveQueue, type Me } from "../../../api";
 import { usePoll, useTurn } from "../../../hooks";
 import { Step, type StepState, useHoldReload } from "../../../ui";
@@ -23,14 +24,18 @@ import {
   WalletStep,
 } from "../steps";
 import { accountLine, STEP_ABOUT, STEP_TITLES } from "../text";
+import { LINE_POLL_MS, NEXT_POLL_MS } from "./constants";
+import { useAutoStart } from "./use-auto-start";
 import { useQueueChimes } from "./use-queue-chimes";
 import { useTurnTitle } from "./use-turn-title";
 import { useWakeLock } from "./use-wake-lock";
 
 export function LinkedJourney(props: { me: Me; config: Config | undefined; reloadMe: () => void }) {
   const { me, reloadMe } = props;
-  const slotPoll = usePoll(getSlot, 5_000);
+  const [nextUp, setNextUp] = useState(false);
+  const slotPoll = usePoll(getSlot, nextUp ? NEXT_POLL_MS : LINE_POLL_MS);
   const slot = slotPoll.data;
+  if ((slot?.position === 1) !== nextUp) setNextUp(slot?.position === 1);
   const turn = useTurn(me, () => {
     slotPoll.reload();
     reloadMe();
@@ -49,6 +54,10 @@ export function LinkedJourney(props: { me: Me; config: Config | undefined; reloa
     if (resuming && unsigned !== null) void resume(unsigned);
   }, [resuming, unsigned, resume]);
   const turnWaiting = session !== null && !session.claimed && kind === "idle";
+  const [autoStart, setAutoStart] = useAutoStart(
+    turnWaiting && session ? session.seq : null,
+    turn.start,
+  );
   useTurnTitle(turnWaiting);
   useQueueChimes(slot?.position ?? null, turnWaiting);
   const working = kind === "running" || (turn.state.kind === "signing" && !turn.state.resumed);
@@ -87,6 +96,8 @@ export function LinkedJourney(props: { me: Me; config: Config | undefined; reloa
               error={slotPoll.error}
               reload={slotPoll.reload}
               siteKey={props.config?.turnstileSiteKey}
+              autoStart={autoStart}
+              onAutoStart={setAutoStart}
             />
             {slot.phase === "OPEN" && <CliOption />}
           </>
@@ -102,6 +113,7 @@ export function LinkedJourney(props: { me: Me; config: Config | undefined; reloa
           <ContributeStep
             turn={turn}
             slot={slot}
+            autoStart={autoStart}
             onSkip={async () => {
               await leaveQueue();
               slotPoll.reload();

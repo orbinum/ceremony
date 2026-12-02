@@ -5,6 +5,7 @@
 export { CheckFailed, checkHead, checkOwn } from "./checks";
 export { computeInWorker } from "./compute";
 export { contributeAll } from "./contribute-all";
+export { randomText } from "./random-text";
 export { retrying, sleep } from "./retry";
 export { claim, finish, type Heart, keepAlive } from "./turn";
 export type {
