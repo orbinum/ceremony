@@ -1,9 +1,10 @@
 /**
  * Verifier results: applied once per job, only while the job is the slot's current verification;
  * valid, rejected, ambiguous and infra each move the queue as core says, and `infra` pauses the
- * ceremony without penalizing the contributor.
+ * ceremony without penalizing the contributor, until the verifier answers its health check again:
+ * the alarm checks every 30 s and resumes the ceremony once.
  */
-import { runDurableObjectAlarm } from "cloudflare:test";
+import { runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import {
   QUEUE_RULES,
@@ -12,7 +13,9 @@ import {
   type VerifierReport,
   verifyChain,
 } from "@orbinum-ceremony/core";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { tick } from "../../src/durable/operations";
+import type { Store } from "../../src/durable/store";
 import {
   claimOf,
   clearBuckets,
@@ -76,6 +79,21 @@ const expireVerification = (stub: Stub) =>
   });
 
 beforeEach(clearBuckets);
+afterEach(() => vi.restoreAllMocks());
+
+const tickWithVerifierAt = (stub: Stub, VERIFIER_URL: string) =>
+  runInDurableObject(stub, async (instance) => {
+    const store = (instance as unknown as { store: Store }).store;
+    const deployed = store.env;
+    store.env = { ...deployed, VERIFIER_URL };
+    try {
+      await tick(store);
+    } finally {
+      store.env = deployed;
+    }
+  });
+
+const alarmOf = (stub: Stub) => runInDurableObject(stub, (_, state) => state.storage.getAlarm());
 
 describe("CeremonyDO uploads", () => {
   it("bounds an upload by the head it extends and the genesis size", async () => {
@@ -240,5 +258,58 @@ describe("CeremonyDO verification results", () => {
       status: "duplicate",
     });
     expect((await stub.snapshot())?.identities[1]?.rejected).toBe(1);
+  });
+
+  it("resumes a ceremony the verifier paused once the verifier answers again, checking every 30 s", async () => {
+    const stub = await inSession();
+    await uploadShield(stub);
+    await expireVerification(stub);
+    await runDurableObjectAlarm(stub);
+    expect(await stub.snapshot()).toMatchObject({ phase: "PAUSED", pausedBy: "verifier" });
+    const probe = await alarmOf(stub);
+    expect(probe).toBeLessThanOrEqual(Date.now() + 30_000);
+    await linkDirect(stub, 2);
+    await stub.apply({ type: "join", githubId: 2 });
+    expect(await alarmOf(stub)).toBeLessThanOrEqual(probe as number);
+
+    const asked: string[] = [];
+    let status = 503;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      asked.push(String(input));
+      return new Response("{}", { status });
+    });
+    await tickWithVerifierAt(stub, "https://verifier.test");
+    expect(await stub.snapshot()).toMatchObject({ phase: "PAUSED", pausedBy: "verifier" });
+    status = 200;
+    await tickWithVerifierAt(stub, "https://verifier.test");
+    expect(asked).toEqual(["https://verifier.test/healthz", "https://verifier.test/healthz"]);
+    expect(await stub.snapshot()).toMatchObject({
+      phase: "OPEN",
+      pausedBy: null,
+      autoResumed: true,
+      slot: { githubId: 1 },
+    });
+    const states = (await readTranscript(stub)).records.filter((r) => r.type === "state");
+    expect(states.slice(-2)).toMatchObject([
+      { from: "OPEN", to: "PAUSED", reason: "verifier unavailable" },
+      { from: "PAUSED", to: "OPEN", reason: "verifier recovered" },
+    ]);
+    expect(await alarmOf(stub)).toBeGreaterThan(Date.now() + 30_000);
+  });
+
+  it("waits for the operator when the verifier fails again before anything is accepted", async () => {
+    const stub = await inSession();
+    await uploadShield(stub);
+    await expireVerification(stub);
+    await runDurableObjectAlarm(stub);
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response("{}"));
+    await tickWithVerifierAt(stub, "https://verifier.test");
+    const job = await uploadShield(stub);
+    await stub.report({ job, result: "infra", detail: "x" });
+    expect(await stub.snapshot()).toMatchObject({ phase: "PAUSED", autoResumed: true });
+    await tickWithVerifierAt(stub, "https://verifier.test");
+    expect(await stub.snapshot()).toMatchObject({ phase: "PAUSED", pausedBy: "verifier" });
+    expect(await stub.applyOperator({ type: "resume" })).toMatchObject({ ok: true });
+    expect((await stub.snapshot())?.autoResumed).toBeUndefined();
   });
 });

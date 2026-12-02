@@ -12,13 +12,23 @@
  * deployment's (one queued before it moved on), is dropped without a start; a refusal from
  * the verifier is its answer, not a fault to retry. The container reports to the coordinator's
  * public `/internal` routes. A failed alarm is retried by the platform, and a container that never
- * becomes healthy (pins failed, or wedged) is destroyed so that retry starts afresh.
+ * becomes healthy (pins failed, or wedged) is destroyed so that retry starts afresh. `healthy`
+ * answers whether a container on the current image answers `/healthz` now, and starts one (as a
+ * warm-up) when it does not, so the coordinator can resume a ceremony the verifier paused.
  */
 import { DurableObject } from "cloudflare:workers";
 import { type JobSpec, jobKey } from "@orbinum-ceremony/core";
 import { ceremony } from "../durable";
 import { postJob } from "../services";
-import { BOOT_MS, IDLE_MS, INSTANCE, PORT, STALE_MS, WATCH_MS } from "./constants";
+import {
+  BOOT_MS,
+  HEALTH_TIMEOUT_MS,
+  IDLE_MS,
+  INSTANCE,
+  PORT,
+  STALE_MS,
+  WATCH_MS,
+} from "./constants";
 import type { Queued, Warm } from "./types";
 
 export class VerifierContainer extends DurableObject<Env> {
@@ -32,6 +42,23 @@ export class VerifierContainer extends DurableObject<Env> {
     const warm: Warm = { ceremony: this.env.CEREMONY_ID, at: Date.now() };
     await this.ctx.storage.put("warm", warm);
     await this.ctx.storage.setAlarm(Date.now());
+  }
+
+  async healthy(): Promise<boolean> {
+    const container = this.ctx.container;
+    if (!container?.running || (await container.inspect())?.image !== container.images.verifier) {
+      await this.warm();
+      return false;
+    }
+    try {
+      const health = await container.getTcpPort(PORT).fetch("http://container/healthz", {
+        signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS),
+      });
+      await health.body?.cancel();
+      return health.ok;
+    } catch {
+      return false;
+    }
   }
 
   override async alarm(): Promise<void> {
@@ -95,7 +122,7 @@ export class VerifierContainer extends DurableObject<Env> {
       try {
         // oxlint-disable-next-line no-await-in-loop
         const health = await port.fetch("http://container/healthz", {
-          signal: AbortSignal.timeout(2_000),
+          signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS),
         });
         // oxlint-disable-next-line no-await-in-loop
         await health.body?.cancel();

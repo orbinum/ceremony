@@ -1,12 +1,13 @@
 /**
  * Dispatch to the verifier: exactly the job, HMAC-signed for this ceremony, once per accepted
- * upload; a redirect is refused, the answer released, and a failure never fails the upload.
+ * upload; a redirect is refused, the answer released, and a failure never fails the upload. Its
+ * health is asked of its URL or its container, and any failure is unhealthy.
  */
 import { runDurableObjectAlarm } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { requestAuthOf, sha256Hex, verifyRequest } from "@orbinum-ceremony/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { dispatch, warmVerifier } from "../../../src/services";
+import { dispatch, verifierHealthy, warmVerifier } from "../../../src/services";
 import {
   appWith,
   claimOf,
@@ -178,5 +179,48 @@ describe("dispatch to the verifier", () => {
     const fetch = vi.spyOn(globalThis, "fetch");
     await dispatch({ ...env, VERIFIER_URL: "" }, {} as never);
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("checks the verifier's health by its URL or its container, false on any failure", async () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const sent: { url: string; init: RequestInit | undefined }[] = [];
+    let status = 200;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      sent.push({ url: String(input), init });
+      return new Response("{}", { status });
+    });
+    const to = {
+      ...env,
+      VERIFIER_URL: "https://verifier.test",
+      VERIFIER_ACCESS_CLIENT_ID: "id.access",
+      VERIFIER_ACCESS_CLIENT_SECRET: "s3cret",
+    };
+    expect(await verifierHealthy(to)).toBe(true);
+    expect(sent[0]?.url).toBe("https://verifier.test/healthz");
+    expect(headerOf(sent[0]?.init, "cf-access-client-id")).toBe("id.access");
+    expect(sent[0]?.init?.redirect).toBe("manual");
+    status = 503;
+    expect(await verifierHealthy(to)).toBe(false);
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("unreachable"));
+    expect(await verifierHealthy(to)).toBe(false);
+    expect(errors).toHaveBeenCalled();
+
+    const asked: string[] = [];
+    let healthy = true;
+    const VERIFIER_CONTAINER = {
+      getByName: (name: string) => ({
+        healthy: async () => (asked.push(name), healthy),
+      }),
+    } as unknown as Env["VERIFIER_CONTAINER"];
+    const container = { ...env, VERIFIER_URL: "", VERIFIER_CONTAINER };
+    expect(await verifierHealthy(container)).toBe(true);
+    healthy = false;
+    expect(await verifierHealthy(container)).toBe(false);
+    expect(asked).toEqual([env.CEREMONY_ID, env.CEREMONY_ID]);
+    const failing = {
+      getByName: () => ({ healthy: () => Promise.reject(new Error("does not implement")) }),
+    } as unknown as Env["VERIFIER_CONTAINER"];
+    expect(await verifierHealthy({ ...container, VERIFIER_CONTAINER: failing })).toBe(false);
+    expect(await verifierHealthy({ ...env, VERIFIER_URL: "" })).toBe(false);
   });
 });
