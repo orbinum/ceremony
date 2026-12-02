@@ -38,13 +38,14 @@ describe("ranges of public files", () => {
 
   it("answers the whole file for another version, a span past its end or another form", async () => {
     await stored();
-    for (const headers of [
+    const cases: Record<string, string>[] = [
       { range: "bytes=12-", "if-range": '"another"' },
       { range: "bytes=20-" },
       { range: "bytes=-5" },
       { range: "bytes=1-2,4-5" },
       { range: "items=1-" },
-    ]) {
+    ];
+    for (const headers of cases) {
       const r = await get(`/artifacts/${KEY}`, headers);
       expect(r.status).toBe(200);
       expect(r.headers.get("accept-ranges")).toBe("bytes");
