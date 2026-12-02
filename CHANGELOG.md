@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   one's own turn hands it on without penalty, two missed turns start the cooldown, and a returning
   contributor is offered only the circuits it has left. Each circuit ends as one unbroken chain of
   three contributions that stock snarkjs verifies against its genesis.
+- Sound alerts for those in line: a soft chime when three turns or fewer are left before theirs,
+  and another when their turn comes, synthesized in the page with Web Audio (no sound files). The
+  first click or key on the page enables them, as browsers require; a "Sound alerts" switch under
+  the place in line turns them off in this browser.
 
 ### Fixed
 

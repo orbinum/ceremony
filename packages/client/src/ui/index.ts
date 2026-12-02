@@ -5,6 +5,7 @@ export { Logo } from "./logo";
 export { Modal } from "./modal";
 export { Notice } from "./notice";
 export { Skeleton } from "./skeleton";
+export { playChime, SoundToggle, unlockSound } from "./sound";
 export { Step, type StepState } from "./step";
 export { applyStoredTheme, showsLight, ThemeToggle } from "./theme";
 export { TranscriptHash } from "./transcript-hash";
