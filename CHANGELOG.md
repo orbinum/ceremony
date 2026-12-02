@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.10] - 2026-12-02
+
 ### Fixed
 
 - A ceremony the verifier paused resumes on its own once the verifier answers again, instead of
