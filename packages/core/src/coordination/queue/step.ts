@@ -35,6 +35,8 @@ function dispatch(ctx: StepContext, event: QueueEvent): QueueRefusal | null {
       return on.uploaded(ctx, event);
     case "verified":
       return on.verified(ctx, event);
+    case "recovered":
+      return on.recovered(ctx);
     case "finish":
       return on.finish(ctx, event);
     case "pause":

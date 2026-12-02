@@ -54,6 +54,7 @@ describe("who may send which event", () => {
         ),
       ).toBe("invalid-transition");
       expect(clientEventRefusal({ type: "finalize" }, true, by)).toBe("invalid-transition");
+      expect(clientEventRefusal({ type: "recovered" }, true, by)).toBe("invalid-transition");
     }
     expect(OPERATOR_ACTIONS).toEqual(["pause", "resume", "close"]);
   });

@@ -8,10 +8,13 @@
  * its copies cleans them up itself), and the public files are published. The alarm is armed before
  * publishing even with no deadline left, so an object reset in between still retries the
  * publication; a lagging publication is retried every 30 s until it lands, and the retry alarm is
- * dropped only by the last publication chained. An object configured for another ceremony than
- * the deployment's commits nothing.
+ * dropped only by the last publication chained. An object configured for another ceremony than the
+ * deployment's commits nothing. While the ceremony waits for the verifier to answer again after
+ * pausing it, the alarm comes back on every 30 s mark of the clock to check: a mark, not 30 s after
+ * this commit, so that heartbeats and joins during the pause never keep pushing the check later.
  */
 import {
+  awaitsVerifier,
   type BeaconRecord,
   type ContributionRecord,
   isCurrentVerification,
@@ -30,6 +33,8 @@ import type { Store } from "./types";
 import { unpublishUnrecorded } from "./unpublish-unrecorded";
 
 const PUBLISH_RETRY_MS = 30_000;
+
+const RECOVERY_PROBE_MS = 30_000;
 
 export async function commit(
   store: Store,
@@ -54,7 +59,12 @@ export async function commit(
   }
   const stale = db.pendingJobs(store.sql).filter((job) => !isCurrentVerification(state, job));
   for (const job of stale) db.writeJob(store.sql, { ...job, status: "stale" });
-  const next = nextDeadline(state);
+  const deadline = nextDeadline(state);
+  const probe = awaitsVerifier(state)
+    ? Math.ceil((Date.now() + 1) / RECOVERY_PROBE_MS) * RECOVERY_PROBE_MS
+    : null;
+  const next =
+    deadline === null || probe === null ? (deadline ?? probe) : Math.min(deadline, probe);
   await store.storage.setAlarm(next ?? Date.now() + PUBLISH_RETRY_MS);
   if (stale.length > 0) {
     await deleteQuietly(

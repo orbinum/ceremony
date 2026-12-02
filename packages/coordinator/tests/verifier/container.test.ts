@@ -2,7 +2,8 @@
  * The verifier container's Durable Object against a fake container: a claimed turn warms it, a
  * job is posted once per container start and kept until its deadline, so a container lost
  * mid-job (a crash, a deploy) gets it again, and a stale job, or a job or warm-up queued for the
- * ceremony a deployment has since moved on from, never starts one.
+ * ceremony a deployment has since moved on from, never starts one. Its health is whether a container
+ * on the current image answers `/healthz`; asking starts one that is not running.
  */
 import { env } from "cloudflare:workers";
 import { type JobSpec, sha256Utf8 } from "@orbinum-ceremony/core";
@@ -32,6 +33,7 @@ function fakeContainer() {
     running: false,
     starts: 0,
     posted: [] as { start: number; job: string }[],
+    healthy: true,
     images: { verifier: "image:v1" },
     image: "image:v1",
     start: () => {
@@ -44,7 +46,9 @@ function fakeContainer() {
     setInactivityTimeout: async () => undefined,
     getTcpPort: () => ({
       fetch: async (url: string | URL, init?: RequestInit) => {
-        if (String(url).endsWith("/healthz")) return new Response("{}", { status: 200 });
+        if (String(url).endsWith("/healthz")) {
+          return new Response("{}", { status: c.healthy ? 200 : 503 });
+        }
         const spec = JSON.parse(String(init?.body)) as JobSpec;
         c.posted.push({ start: c.starts, job: `${spec.job.seq}/${spec.job.circuit}` });
         return new Response(null, { status: 202 });
@@ -130,5 +134,20 @@ describe("VerifierContainer", () => {
     await o.warm();
     await (await moved()).alarm();
     expect([container.starts, storage.data.size]).toEqual([0, 0]);
+  });
+
+  it("is healthy only while a container on the current image answers, and starts one otherwise", async () => {
+    const { o, storage, container } = await object();
+    expect(await o.healthy()).toBe(false);
+    expect([storage.data.has("warm"), storage.alarm()]).toEqual([true, expect.any(Number)]);
+    await o.alarm();
+    expect(await o.healthy()).toBe(true);
+    container.healthy = false;
+    expect(await o.healthy()).toBe(false);
+    container.healthy = true;
+    container.images.verifier = "image:v2";
+    expect(await o.healthy()).toBe(false);
+    await o.alarm();
+    expect([await o.healthy(), container.starts]).toEqual([true, 2]);
   });
 });

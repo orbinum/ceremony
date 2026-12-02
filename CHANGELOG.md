@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.10] - 2026-12-02
+
+### Fixed
+
+- A ceremony the verifier paused resumes on its own once the verifier answers again, instead of
+  waiting for the operator: on testnet a deploy restarted the verifier mid-verification, and the
+  line stayed paused until resumed by hand. While paused by the verifier, the coordinator checks
+  the verifier's health every 30 seconds (starting its container if needed) and resumes once it
+  answers, recorded in the transcript as `verifier recovered`. It does so once until a contribution
+  is accepted: a verifier that answers but still cannot verify pauses the ceremony again and waits
+  for the operator, so it never ends turn after turn.
+
 ## [0.7.9] - 2026-12-02
 
 ### Changed

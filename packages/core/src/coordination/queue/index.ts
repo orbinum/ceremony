@@ -1,5 +1,6 @@
 /** The session queue as a pure state machine, and its read-only views. */
 export { attestStep } from "./attest-step";
+export { awaitsVerifier } from "./awaits-verifier";
 export { clientEventRefusal } from "./client-event-refusal";
 export { OPERATOR_ACTIONS, OPERATOR_EVENTS } from "./constants";
 export { initialQueue } from "./initial-queue";

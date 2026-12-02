@@ -2,4 +2,4 @@
 export { claim, finish, heartbeat, join, leave, uploaded } from "./contributor";
 export { close, finalize, pause, resume, unhold } from "./operator";
 export { tick } from "./tick";
-export { verified } from "./verifier";
+export { recovered, verified } from "./verifier";
