@@ -2,7 +2,7 @@
  * `/api/queue`: joining, leaving and one's own place. A CLI waits for and leaves its turn with its
  * token; joining stays with the browser. On joining, a coarse per-identity limit bounds the bot
  * check's outbound calls, and the bot check comes before the join quota, so a script without a
- * solve never spends it.
+ * solve never spends it. Reading one's place checks one in: the line skips whoever stops.
  */
 import { slotView } from "@orbinum-ceremony/core";
 import { Hono } from "hono";
@@ -27,6 +27,6 @@ export const queue = new Hono<AppEnv>()
     respond(c, await ceremony(c.env).apply({ type: "leave", githubId: c.get("githubId") })),
   )
   .get("/me", rateLimit("POLL_LIMIT"), noStore, async (c) => {
-    const state = await ceremony(c.env).snapshot();
+    const state = await ceremony(c.env).place(c.get("githubId"));
     return state ? c.json(slotView(state, c.get("githubId"))) : fail(c, "not-configured");
   });

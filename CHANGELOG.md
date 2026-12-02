@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The line skips whoever is no longer there instead of waiting out their turn. On testnet, after
+  two stalls, about 75 turns in a row went to people whose page was closed, each waiting its 30
+  seconds, so for 40 minutes nobody contributed; over the whole ceremony about 4 in 10 turns were
+  never started. Now every waiting page (every 5 seconds, 2 when next), and the CLI (every 3), checks
+  in when it reads its place, and a turn goes only to someone who checked in within the last
+  minute; the others leave the line without penalty and may join again. For a minute after the
+  coordinator restarts, everyone counts as there. The automatic start is unchanged: a page that is
+  open is still given its turn and starts it on its own.
 ## [0.7.12] - 2026-12-02
 
 ### Fixed

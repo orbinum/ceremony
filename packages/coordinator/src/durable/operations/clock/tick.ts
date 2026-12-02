@@ -6,10 +6,10 @@
  * it paused, each alarm checks the verifier's health and resumes the ceremony once it answers; the
  * state is read again after the check, since other events may have committed meanwhile.
  */
-import { awaitsVerifier, step } from "@orbinum-ceremony/core";
+import { awaitsVerifier, QUEUE_RULES, step } from "@orbinum-ceremony/core";
 import { verifierHealthy } from "../../../services";
 import * as db from "../../db";
-import { commit, isBound, type Store } from "../../store";
+import { commit, isBound, presentIn, type Store } from "../../store";
 import { heldAt } from "./held-at";
 import { queueNow } from "./queue-now";
 
@@ -27,11 +27,11 @@ export async function tick(store: Store): Promise<void> {
     await store.storage.setAlarm(now + HELD_ALARM_MS);
     return;
   }
-  const r = step(state, { type: "tick" }, now);
+  const r = step(state, { type: "tick" }, now, QUEUE_RULES, presentIn(store));
   if (r.ok) await commit(store, r.state, r.effects);
   if (!awaitsVerifier(r.state) || !(await verifierHealthy(store.env))) return;
   const latest = db.readQueue(store.sql);
   if (!latest) return;
-  const back = step(latest, { type: "recovered" }, queueNow(store));
+  const back = step(latest, { type: "recovered" }, queueNow(store), QUEUE_RULES, presentIn(store));
   if (back.ok && back.effects.length > 0) await commit(store, back.state, back.effects);
 }

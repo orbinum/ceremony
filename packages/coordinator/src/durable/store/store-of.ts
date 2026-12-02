@@ -12,5 +12,7 @@ export function storeOf(storage: DurableObjectStorage, env: Env): Store {
     publishing: Promise.resolve(),
     promoting: new Set(),
     receivedAt: new Map(),
+    seen: new Map(),
+    since: Date.now(),
   };
 }
