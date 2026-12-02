@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A tab in the background now learns of its turn on time. Browsers throttle a hidden tab's timers
+  (Chrome to once a minute after a few minutes), so the page polled the line that rarely and could
+  learn of its turn after the 30 seconds it has to start, without its chime. The page's polls now
+  tick from a dedicated worker, which is not throttled.
+
 ## [0.7.6] - 2026-12-02
 
 ### Changed
