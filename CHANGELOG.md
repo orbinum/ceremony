@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.7] - 2026-12-02
+
 ### Added
 
 - System notifications about one's turn, so the line can wait in a background tab: "Notify me"
