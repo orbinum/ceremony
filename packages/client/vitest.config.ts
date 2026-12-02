@@ -1,4 +1,4 @@
-// The unit tests: plain Node, no browser plugins; the build-time constants as in a build.
+/** The unit tests: plain Node, no browser plugins; the build-time constants as in a build. */
 import { defineConfig } from "vitest/config";
 import { clientDefines } from "./vite.config.ts";
 

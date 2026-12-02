@@ -4,7 +4,9 @@
  * `durable/operations`, which commit through `durable/store` (state and transcript in SQLite, the
  * one alarm at the next deadline or a publication to retry, publication) over `durable/db`. Link
  * and attestation signatures are verified by the Worker before they reach it. Operator events come
- * only through `applyOperator`, which only the admin routes call.
+ * only through `applyOperator`, which only the admin routes call. `restart` resets the object so
+ * its next call runs the deployed code (the Worker calls it when this object still runs an older
+ * release); its state is in storage, and only calls in flight at that moment fail.
  */
 import { DurableObject } from "cloudflare:workers";
 import type {
@@ -132,6 +134,10 @@ export class CeremonyDO extends DurableObject<Env> {
 
   async attest(githubId: number, payload: AttestationPayload, signature: string) {
     return op.attest(this.store, githubId, payload, signature);
+  }
+
+  restart() {
+    this.ctx.abort("restarting onto the deployed code");
   }
 
   override async alarm(): Promise<void> {

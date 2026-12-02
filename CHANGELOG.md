@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A deploy that adds a Durable Object method no longer breaks the page while the object runs the
+  previous release. The ceremony's object never goes idle (heartbeats and polls from everyone in
+  line), so after v0.7.4 shipped it kept the old code for about 7 minutes, and every signed-in
+  `GET /api/link` answered 500 (`The RPC receiver does not implement the method
+  "unsignedSession"`). The Worker's stub now catches that error, has the object restart
+  (`CeremonyDO.restart`) and retries once on the new code. The object's state is in storage; only
+  calls in flight at that moment fail. This takes effect from the deploy after this one, once the
+  running object has `restart`.
+
 ## [0.7.4] - 2026-12-02
 
 ### Added

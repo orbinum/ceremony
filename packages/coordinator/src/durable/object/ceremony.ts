@@ -1,2 +1,8 @@
-/** How the Worker reaches the ceremony's object: one per `CEREMONY_ID` of the deployment. */
-export const ceremony = (env: Env) => env.CEREMONY.getByName(env.CEREMONY_ID);
+/**
+ * How the Worker reaches the ceremony's Durable Object: one per `CEREMONY_ID`, through a stub that
+ * moves the object onto this release's code when it is still running an older one.
+ */
+import { followCodeUpdate } from "./follow-code-update";
+
+export const ceremony = (env: Env) =>
+  followCodeUpdate(() => env.CEREMONY.getByName(env.CEREMONY_ID));
