@@ -19,7 +19,13 @@ const me: Me = {
   ceremonyId: "testnet-rehearsal-9",
   githubId: 42,
   login: "octocat",
-  linked: { scheme: "eip712", account: "0xabc", linkedAt: 0, changeRefusal: null },
+  linked: {
+    scheme: "eip712",
+    account: "0xabc",
+    linkedAt: 0,
+    changeRefusal: null,
+    unsignedSeq: null,
+  },
 };
 const CLIENT = { name: "test", version: "0.0.0", commit: "abcdef0" };
 

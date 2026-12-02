@@ -3,7 +3,7 @@ export { tick } from "./clock";
 export { finalize, finals, holdFinalWrite, releaseFinalWrite } from "./finalize";
 export { changeRefusal, issueNonce, link, linked } from "./link";
 export { done, refuse } from "./outcome";
-export { apply, attest, configure, setupOf, snapshot } from "./queue";
+export { apply, attest, configure, setupOf, snapshot, unsignedSession } from "./queue";
 export { spendOAuthState, spendRequestMac } from "./single-use";
 export { head, receipt, transcript } from "./transcript";
 export type { Outcome } from "./types";

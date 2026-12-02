@@ -16,6 +16,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   contributor is offered only the circuits it has left. Each circuit ends as one unbroken chain of
   three contributions that stock snarkjs verifies against its genesis.
 
+### Fixed
+
+- A session contributed through the CLI can be signed again (#11). The CLI ends its session without
+  signing and points to the browser, but the page marked step 5 done with nothing to sign. `GET
+  /api/link` now names the account's session that ended unsigned (`linked.unsignedSeq`, until the
+  beacon time and while the ceremony is not finalized), and step 5 reopens for it, built from its
+  receipt, until it is signed.
+
 ## [0.7.3] - 2026-11-28
 
 ### Added
