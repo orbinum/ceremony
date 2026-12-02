@@ -4,7 +4,7 @@ import type { TLSSocket } from "node:tls";
 import babel from "@rolldown/plugin-babel";
 import tailwindcss from "@tailwindcss/vite";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
-import { defineConfig, loadEnv, type ProxyOptions } from "vite";
+import { defineConfig, loadEnv, type Plugin, type ProxyOptions } from "vite";
 
 // The coordinator serves the built client from its own origin. In development, the routes it
 // answers go to `wrangler dev` (`ORBINUM_DEV_COORDINATOR`, e.g. from the e2e package's `stack`),
@@ -15,13 +15,30 @@ import { defineConfig, loadEnv, type ProxyOptions } from "vite";
  * What the upload claims and the attestation name this client: the repository's version and the
  * commit it was built from (core wants 7–40 hex, so a build outside a git checkout fails here).
  */
+const commit = () =>
+  execFileSync("git", ["rev-parse", "--short=12", "HEAD"], { encoding: "utf8" }).trim();
+
 export const clientDefines = () => ({
   ORBINUM_CLIENT_VERSION: JSON.stringify(
     (JSON.parse(readFileSync("../../package.json", "utf8")) as { version: string }).version,
   ),
-  ORBINUM_CLIENT_COMMIT: JSON.stringify(
-    execFileSync("git", ["rev-parse", "--short=12", "HEAD"], { encoding: "utf8" }).trim(),
-  ),
+  ORBINUM_CLIENT_COMMIT: JSON.stringify(commit()),
+});
+
+/**
+ * `version.json` beside the built page: the commit it was built from. An open page polls it, and a
+ * different commit means a newer build is live (`ui/update`).
+ */
+const versionFile = (): Plugin => ({
+  name: "orbinum-version-file",
+  apply: "build",
+  generateBundle() {
+    this.emitFile({
+      type: "asset",
+      fileName: "version.json",
+      source: JSON.stringify({ commit: commit() }),
+    });
+  },
 });
 
 /** Addresses of this machine, as Node reports a client's. */
@@ -58,7 +75,7 @@ export default defineConfig(({ mode }) => {
   };
   return {
     define: clientDefines(),
-    plugins: [react(), babel({ presets: [reactCompilerPreset()] }), tailwindcss()],
+    plugins: [react(), babel({ presets: [reactCompilerPreset()] }), tailwindcss(), versionFile()],
     // snarkjs runs in a module worker (`contribution/compute/worker.ts`).
     worker: { format: "es" },
     // No CORS: a page on another local port must not read what the proxy answers.

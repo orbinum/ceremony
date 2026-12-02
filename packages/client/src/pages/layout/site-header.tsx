@@ -3,13 +3,13 @@
  * From sm up: the brand and the pages on the left; the account, the network and the theme on the
  * right, every control 32 px high. On a phone: the brand, the theme and a menu holding the pages,
  * the network and the account. `account` null: signed out; undefined: not known (yet, or on a page
- * that does not ask).
+ * that does not ask). Under it, when a newer build is live, the banner that offers the reload.
  */
 import { useRef, useState } from "react";
 import { Link, NavLink } from "react-router";
 import type { Config } from "../../api";
 import { useDismiss } from "../../hooks";
-import { Button, Logo, ThemeToggle } from "../../ui";
+import { Button, Logo, ThemeToggle, UpdateBanner } from "../../ui";
 import { PAGES } from "./constants";
 import { NetworkSelector } from "./network-selector";
 import { PhoneMenu } from "./phone-menu";
@@ -92,6 +92,7 @@ export function SiteHeader(props: {
       </div>
 
       {open && <PhoneMenu network={props.network} account={props.account} close={close} />}
+      <UpdateBanner />
     </header>
   );
 }

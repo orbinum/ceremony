@@ -10,3 +10,4 @@ export { Step, type StepState } from "./step";
 export { applyStoredTheme, showsLight, ThemeToggle } from "./theme";
 export { TranscriptHash } from "./transcript-hash";
 export { Turnstile } from "./turnstile";
+export { checkForUpdate, UpdateBanner, useHoldReload, watchForUpdates } from "./update";

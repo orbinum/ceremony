@@ -19,6 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and another when their turn comes, synthesized in the page with Web Audio (no sound files). The
   first click or key on the page enables them, as browsers require; a "Sound alerts" switch under
   the place in line turns them off in this browser.
+- Open pages move to the live build after a deploy, as the Hub does: each build writes
+  `version.json` with its commit, and the page asks for it every 5 minutes, on focus and when it
+  comes back into view. A newer build shows a banner with a reload; a hidden page reloads on its
+  own, except while a turn computes or signs, which it waits for. A deploy removes the old build's
+  files, so a stale page in line would otherwise fail to load its contribution worker when its turn
+  starts. A chunk that fails to load reloads the page as well.
 
 ### Fixed
 
