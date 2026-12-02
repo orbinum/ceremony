@@ -6,7 +6,7 @@
 import { QUEUE_RULES } from "@orbinum-ceremony/core";
 import { useCallback, useState } from "react";
 import { joinQueue, leaveQueue, type Slot } from "../../../api";
-import { Button, Notice, SoundToggle, Turnstile } from "../../../ui";
+import { Button, Notice, NotifyToggle, SoundToggle, Turnstile } from "../../../ui";
 import { errorText } from "../text";
 
 const CLAIM_S = QUEUE_RULES.claimWindowMs / 1000;
@@ -64,13 +64,23 @@ export function QueueStep(props: {
                 {slot.position === 1 ? "You are next." : "Your place in line."}
               </p>
               <p className="mt-0.5 text-muted">
-                Keep this page open: when your turn comes, you have {CLAIM_S} seconds to start it.
-                <span className="sm:hidden"> Keep it in front with the screen on.</span>
+                <span className="hidden sm:inline">
+                  Keep this page open (other tabs are fine): a chime, and a notification if you
+                  allow it, tells you at 3 turns left and when your turn comes.
+                </span>
+                <span className="sm:hidden">
+                  Keep this page in front with the screen on: a chime tells you at 3 turns left and
+                  when your turn comes.
+                </span>{" "}
+                Then you have {CLAIM_S} seconds to start.
               </p>
             </div>
           </div>
           <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-2">
-            <SoundToggle />
+            <div className="flex min-w-0 items-center gap-4">
+              <SoundToggle />
+              <NotifyToggle />
+            </div>
             <Button
               variant="secondary"
               size="compact"

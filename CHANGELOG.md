@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- System notifications about one's turn, so the line can wait in a background tab: "Notify me"
+  under the place in line asks for them (desktop browsers; phones notify pages only from a service
+  worker). While the tab is hidden, a notification comes at 3 turns left and another when the turn
+  comes, kept on screen until clicked, which brings the tab back. The line's step says other tabs
+  are fine on desktop, and to keep the page in front with the screen on, on a phone.
+
 ### Fixed
 
 - A tab in the background now learns of its turn on time. Browsers throttle a hidden tab's timers
