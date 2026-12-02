@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- "Verify a Receipt" (`/verify`, in the header): a contributor's receipt, its file or pasted text,
+  checked in the browser against the transcript the site publishes: of that ceremony and
+  announcement, each record unchanged and in the transcript, the transcript's chain intact from
+  the announcement, the whole session, the wallet link signatures, and the attestation signed over
+  exactly the session's contributions (EIP-712, sr25519 and ed25519). It works for the current
+  ceremony and archived ones, and points to the full verification for an independent check. Core
+  gains `validateReceipt` and `checkReceipt`.
+
 ## [0.7.10] - 2026-12-02
 
 ### Fixed

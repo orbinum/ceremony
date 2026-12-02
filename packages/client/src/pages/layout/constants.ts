@@ -11,6 +11,7 @@ import type { Network } from "./types";
 export const PAGES = [
   { to: "/", label: "Contribute" },
   { to: "/archive", label: "Archive" },
+  { to: "/verify", label: "Verify a Receipt" },
 ] as const;
 
 export const NETWORKS: Record<Network, { label: string; site: string; available: boolean }> = {

@@ -9,31 +9,21 @@ import {
   asArray,
   asCeremonyId,
   asHex,
-  asObject,
   asOneOf,
   asRecord,
   asSchema,
 } from "../../../primitives/schema";
 import { TRANSCRIPT_SCHEMA } from "../constants";
-import type { Chained, Transcript } from "../types";
+import type { Transcript } from "../types";
+import { validateChained } from "./validate-chained";
 import { validateFinalRecord } from "./validate-final-record";
-import { validateRecord } from "./validate-record";
-
-function chained(v: unknown, p: string): Chained {
-  const { prev_chain, chain, ...record } = asObject(v, p);
-  return {
-    ...validateRecord(record, p),
-    prev_chain: asHex(prev_chain, `${p}.prev_chain`, 32),
-    chain: asHex(chain, `${p}.chain`, 32),
-  };
-}
 
 export function validateTranscript(v: unknown): Transcript {
   const o = asRecord(v, "transcript", ["schema", "ceremony_id", "anchor", "records", "finals"]);
   const anchor = asRecord(o.anchor, "transcript.anchor", ["file", "sha256"]);
   const ceremonyId = asCeremonyId(o.ceremony_id, "transcript.ceremony_id");
   const records = asArray(o.records, "transcript.records", MAX_RECORDS).map((r, i) =>
-    chained(r, `transcript.records[${i}]`),
+    validateChained(r, `transcript.records[${i}]`),
   );
   const foreign = records.findIndex((r) => r.ceremony_id !== ceremonyId);
   if (foreign !== -1) {
