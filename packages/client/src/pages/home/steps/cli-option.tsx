@@ -3,7 +3,8 @@
  * contribute` run the turn on one's own machine. The command leaves `--announcement-sha256` for
  * the contributor to fill from Orbinum's own channels: it anchors every check the CLI makes, so it
  * must not come from the coordinator being checked. This site's hash is shown only to compare.
- * The token is shown apart, to paste at the command's silent prompt.
+ * The token is shown apart, to paste at the command's silent prompt; a newer token or a sign-out
+ * ends it.
  */
 import { useState } from "react";
 import { cliToken, getAnnouncementSha256 } from "../../../api";
@@ -67,8 +68,9 @@ export function CliOption() {
             />
             <p>
               The token is valid until {new Date(token.expiresAt).toLocaleString()}; treat it like a
-              password. Fill in the announcement hash Orbinum published on its own channels, not one
-              taken from this site: the CLI checks everything against it.
+              password and never share it. Creating a new one, or signing out, ends it at once. Fill
+              in the announcement hash Orbinum published on its own channels, not one taken from
+              this site: the CLI checks everything against it.
               {sha && (
                 <>
                   {" "}

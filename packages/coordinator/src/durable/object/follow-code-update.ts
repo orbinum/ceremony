@@ -6,11 +6,9 @@
  * object restart (`restart`, in every release from 0.7.5), and retries once on a fresh stub, which
  * runs this release's code. Any other error, and a second miss, are thrown as they are.
  */
-const MISSING = /does not implement the method/;
+import { lacksMethod } from "./lacks-method";
 
 type Call = (...args: unknown[]) => Promise<unknown>;
-
-const missing = (error: unknown) => error instanceof Error && MISSING.test(error.message);
 
 export function followCodeUpdate<T extends object>(open: () => T): T {
   const stub = open();
@@ -22,7 +20,7 @@ export function followCodeUpdate<T extends object>(open: () => T): T {
         try {
           return await (target as Record<string, Call>)[prop]!(...args);
         } catch (error) {
-          if (!missing(error)) throw error;
+          if (!lacksMethod(error)) throw error;
           await (open() as unknown as { restart: Call }).restart().catch(() => undefined);
           return (open() as unknown as Record<string, Call>)[prop]!(...args);
         }

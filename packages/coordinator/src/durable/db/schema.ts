@@ -16,6 +16,7 @@ export const SCHEMA = `
     issued_at INTEGER NOT NULL,
     linked_at INTEGER NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS cli_tokens (github_id INTEGER PRIMARY KEY, mac TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS nonces (
     nonce TEXT PRIMARY KEY,
     github_id INTEGER NOT NULL,

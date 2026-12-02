@@ -10,9 +10,10 @@ import { ceremony } from "../../../durable";
 import type { AppEnv } from "../../../env";
 import { fail, noStore, respond } from "../../../http";
 import { browserOnly, contributor, rateLimit, turnstile } from "../../../middleware";
+import { currentCliToken } from "./current-cli-token";
 
 export const queue = new Hono<AppEnv>()
-  .use(contributor)
+  .use(contributor, currentCliToken)
   .post(
     "/join",
     browserOnly,

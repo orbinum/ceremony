@@ -2,11 +2,13 @@
 export { archivedArtifact, publicArtifact, publishedCeremonies } from "./artifacts";
 export {
   type CliTokenRequest,
+  cliTokenCurrent,
   completeSignIn,
   issueCliToken,
   linkedWallet,
   linkWallet,
   ownReceipt,
+  revokeCliTokens,
   type SignIn,
   startSignIn,
 } from "./identity";
