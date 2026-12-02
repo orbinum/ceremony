@@ -2,3 +2,4 @@
 export { archivedArtifact } from "./archived-artifact";
 export { publicArtifact } from "./public-artifact";
 export { publishedCeremonies } from "./published-ceremonies";
+export { type ArtifactRequest } from "./types";

@@ -8,7 +8,7 @@
 import { Hono } from "hono";
 import { archivedArtifact } from "../actions";
 import type { AppEnv } from "../env";
-import { archiveKey, artifactResponse, fail } from "../http";
+import { archiveKey, artifactResponse, fail, parseRange } from "../http";
 import { byNetwork, rateLimit } from "../middleware";
 
 export const archive = new Hono<AppEnv>()
@@ -18,6 +18,10 @@ export const archive = new Hono<AppEnv>()
   })
   .get("/*", rateLimit("ARTIFACT_LIMIT", byNetwork), archiveKey, async (c) => {
     const { ceremonyId, key } = c.req.valid("param");
-    const object = await archivedArtifact(c.env, ceremonyId, key, c.req.header("if-none-match"));
+    const object = await archivedArtifact(c.env, ceremonyId, key, {
+      ifNoneMatch: c.req.header("if-none-match"),
+      range: parseRange(c.req.header("range")),
+      ifRange: c.req.header("if-range"),
+    });
     return object ? artifactResponse(object, key) : fail(c, "not-found", "no such artifact");
   });
