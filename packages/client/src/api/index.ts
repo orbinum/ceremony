@@ -1,7 +1,7 @@
 /** client/api: the coordinator, on this origin. */
 export { archivedFile, getArchive, getPublishedTranscript } from "./archive";
 export { getConfig } from "./get-config";
-export { ApiError, isTransient, UnreachableError } from "./http";
+export { ApiError, type DownloadControl, isTransient, UnreachableError } from "./http";
 export {
   cliToken,
   getMe,

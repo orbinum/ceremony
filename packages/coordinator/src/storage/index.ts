@@ -2,8 +2,8 @@
 export { archivedBucket, archivedCeremonies, privateBucket, publicBucket } from "./buckets";
 export { BytesMismatch } from "./bytes-mismatch";
 export { holds } from "./holds";
-export { getObject, getObjectIfChanged, headObject } from "./reads";
+export { getObject, getObjectIfChanged, getObjectRange, headObject } from "./reads";
 export { scoped } from "./scoped";
 export { StorageError } from "./storage-error";
-export type { Bucket } from "./types";
+export type { Bucket, ByteRange } from "./types";
 export { deleteQuietly, putObject, replaceObject, streamExact } from "./writes";

@@ -5,6 +5,7 @@
 export { ApiError } from "./api-error";
 export { call } from "./call";
 export { getBytes } from "./get-bytes";
+export { type DownloadControl, getBytesResumable } from "./get-bytes-resumable";
 export { isTransient } from "./is-transient";
 export { putBytes } from "./put-bytes";
 export { UnreachableError } from "./unreachable-error";

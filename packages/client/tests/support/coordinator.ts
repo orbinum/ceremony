@@ -5,7 +5,7 @@
  * bytes, or make the next uploads throw.
  */
 import type { CeremonyState, CircuitName } from "@orbinum-ceremony/core";
-import type { Head, JobResult, Slot, UploadClaim } from "../../src/api";
+import type { DownloadControl, Head, JobResult, Slot, UploadClaim } from "../../src/api";
 import type { SessionApi } from "../../src/contribution";
 import { chain } from "./fixtures";
 
@@ -62,7 +62,7 @@ export class FakeCoordinator implements SessionApi {
     return { index: c.headIndex, output_sha256: c.headSha256, url: `/artifacts/${circuit}` };
   }
 
-  async download(): Promise<Uint8Array> {
+  async download(_url?: string, _control?: DownloadControl): Promise<Uint8Array> {
     return this.headBytes();
   }
 

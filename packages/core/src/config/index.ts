@@ -16,6 +16,7 @@ export {
   MIN_RELAYS,
 } from "./beacon";
 export { CIRCUITS_REPO_URL, MEASURED_CIRCUITS } from "./circuits";
+export { CLIENT_TIMING } from "./client";
 export { GITHUB_THRESHOLDS, MAINNET_MIN_CONTRIBUTIONS, SIMULATED_NETWORKS } from "./contributors";
 export {
   MAX_CIRCUITS,

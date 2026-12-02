@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.12] - 2026-12-02
+
+### Fixed
+
+- A stalled download of the current key no longer holds a turn. On testnet, Cloudflare R2 served
+  one `transfer` key at about 12 KB/s past its first 12 MB, so every contributor who reached it
+  stayed on "Downloading the current key" until the turn's 20-minute cap. Now:
+  - `/artifacts` and `/archive` answer byte ranges (`206`, `Content-Range`), tied to the file's
+    version by `If-Range`, and say `Accept-Ranges: bytes`.
+  - The page and the CLI download a key so a connection that brings nothing for 20 seconds, or
+    drops, is replaced by one that asks only for the rest; five tries in a row without a byte fail
+    it. Core's `downloadResumable` does it for both.
+  - The page shows the download's progress ("8.8 of 17.6 MB").
+  - Each circuit has 6 minutes from asking for the key until its upload lands. Past that, the
+    download or the computation stops and the turn ends, so the line moves on; what was accepted
+    counts, and a new turn does the rest. The verdict, which the coordinator bounds, is not
+    counted.
+
 ## [0.7.11] - 2026-12-02
 
 ### Added
