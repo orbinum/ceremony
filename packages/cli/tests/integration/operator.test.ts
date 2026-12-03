@@ -75,6 +75,42 @@ describe.skipIf(!PTAU_PATH)("operator commands against their peers", { timeout: 
       }
     });
 
+    it("lists the configured ceremony in announcements.json, once, and never under another hash", async () => {
+      const coordinator = await localServer({
+        "/admin/configure": (_q, res) => json(res, 200, { ok: true }),
+        "*": (req, res) =>
+          json(res, 201, { ok: true, key: (req.url ?? "").replace("/admin/artifacts/", "") }),
+      });
+      const announcements = join(await mkdtemp(join(tmpdir(), "orbinum-list-")), "list.json");
+      const other = { site: "https://x.example", announcement_sha256: "f".repeat(64) };
+      await writeFile(announcements, JSON.stringify({ other }));
+      try {
+        const options = { dir: ceremony.dir, coordinator: coordinator.url, ptau, announcements };
+        const sha = await runPublishInit(options);
+        const id = (
+          JSON.parse(await readFile(layout(ceremony.dir).announcement, "utf8")) as {
+            ceremony_id: string;
+          }
+        ).ceremony_id;
+        const listed = { other, [id]: { site: coordinator.url, announcement_sha256: sha } };
+        expect(JSON.parse(await readFile(announcements, "utf8"))).toEqual(listed);
+
+        const before = (await stat(announcements)).mtimeMs;
+        await runPublishInit(options);
+        expect((await stat(announcements)).mtimeMs).toBe(before);
+
+        await writeFile(
+          announcements,
+          JSON.stringify({ [id]: { site: coordinator.url, announcement_sha256: "e".repeat(64) } }),
+        );
+        const sent = coordinator.requests.length;
+        await expect(runPublishInit(options)).rejects.toThrow(/never replaced/);
+        expect(coordinator.requests).toHaveLength(sent);
+      } finally {
+        await coordinator.close();
+      }
+    });
+
     it("stops at the first answer that is not the coordinator's ok, before the announcement", async () => {
       const proxy = await localServer({
         "*": (_q, res) => res.writeHead(200, { "content-type": "text/html" }).end("<html>login"),

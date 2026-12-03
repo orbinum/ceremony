@@ -1,5 +1,6 @@
 /** Command-line options: every bad option is a usage error that says what is wrong. */
 import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   endpointOption,
@@ -111,7 +112,34 @@ describe("every command's options", async () => {
         "--ptau",
         "p",
       ]),
-    ).toEqual({ dir: resolve("d"), coordinator: "https://c.org", ptau: resolve("p") });
+    ).toEqual({
+      dir: resolve("d"),
+      coordinator: "https://c.org",
+      ptau: resolve("p"),
+      announcements: fileURLToPath(new URL("../../../../announcements.json", import.meta.url)),
+    });
+    expect(
+      cli.parsePublishInitOptions([
+        "--dir",
+        "d",
+        "--coordinator",
+        "http://localhost:8787",
+        "--ptau",
+        "p",
+      ]),
+    ).toEqual({ dir: resolve("d"), coordinator: "http://localhost:8787", ptau: resolve("p") });
+    expect(
+      cli.parsePublishInitOptions([
+        "--dir",
+        "d",
+        "--coordinator",
+        "http://localhost:8787",
+        "--ptau",
+        "p",
+        "--announcements",
+        "a.json",
+      ]).announcements,
+    ).toBe(resolve("a.json"));
     expect(
       cli.parsePublishFinalOptions(["--dir", "d", "--coordinator", "https://c.org/x/"]),
     ).toEqual({ dir: resolve("d"), coordinator: "https://c.org" });
