@@ -35,7 +35,7 @@ export {
   MAX_TRANSCRIPT_BYTES,
 } from "./limits";
 export { PTAU } from "./ptau";
-export { ABSENT_AFTER_MS, QUEUE_RULES } from "./queue";
+export { ABSENT_AFTER_MS, QUEUE_RULES, UNREACHABLE_LINE } from "./queue";
 export { TOOLING } from "./tooling";
 export { type CircuitName } from "./types";
 export {

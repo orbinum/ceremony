@@ -3,7 +3,8 @@
  * job is posted once per container start and kept until its deadline, so a container lost
  * mid-job (a crash, a deploy) gets it again, and a stale job, or a job or warm-up queued for the
  * ceremony a deployment has since moved on from, never starts one. Its health is whether a container
- * on the current image answers `/healthz`; asking starts one that is not running.
+ * on the current image answers `/healthz`; asking starts one that is not running. Every start has no
+ * internet and hands its HTTPS to the coordinator's host to `VerifierEgress`, registered first.
  */
 import { env } from "cloudflare:workers";
 import { type JobSpec, sha256Utf8 } from "@orbinum-ceremony/core";
@@ -28,6 +29,8 @@ function fakeStorage() {
   };
 }
 
+const EGRESS = {};
+
 function fakeContainer() {
   const c = {
     running: false,
@@ -36,7 +39,13 @@ function fakeContainer() {
     healthy: true,
     images: { verifier: "image:v1" },
     image: "image:v1",
-    start: () => {
+    log: [] as string[],
+    options: undefined as ContainerStartupOptions | undefined,
+    interceptOutboundHttps: async (host: string, to: unknown) =>
+      void c.log.push(`intercept ${host} ${to === EGRESS ? "egress" : "other"}`),
+    start: (options?: ContainerStartupOptions) => {
+      c.log.push("start");
+      c.options = options;
       c.running = true;
       c.starts += 1;
       c.image = c.images.verifier;
@@ -65,7 +74,12 @@ const spec = (seq: number) =>
   }) as unknown as JobSpec;
 
 function objectOn(ctx: DurableObjectState, ceremony: string): VerifierContainer {
-  const routed = { ...env, CEREMONY_ID: ceremony, VERIFIER_URL: "" } as Env;
+  const routed = {
+    ...env,
+    CEREMONY_ID: ceremony,
+    VERIFIER_URL: "",
+    COORDINATOR_URL: "https://ceremony.example",
+  } as Env;
   const o = Object.create(VerifierContainer.prototype) as VerifierContainer;
   Object.defineProperties(o, { ctx: { value: ctx }, env: { value: routed } });
   return o;
@@ -76,7 +90,11 @@ async function object() {
   await stubOf(ceremony).configure(setupInput(Date.now() - 1000, Date.now() + 86_400_000));
   const storage = fakeStorage();
   const container = fakeContainer();
-  const ctx = { storage, container } as unknown as DurableObjectState;
+  const ctx = {
+    storage,
+    container,
+    exports: { VerifierEgress: EGRESS },
+  } as unknown as DurableObjectState;
   const moved = async () => {
     const next = freshId("container-next");
     await stubOf(next).configure(setupInput(Date.now() - 1000, Date.now() + 86_400_000));
@@ -92,6 +110,25 @@ describe("VerifierContainer", () => {
     expect(storage.alarm()).not.toBeNull();
     await o.alarm();
     expect([container.running, container.starts, container.posted]).toEqual([true, 1, []]);
+  });
+
+  it("starts each container without internet, reaching the coordinator only through the Worker", async () => {
+    const { o, container } = await object();
+    await o.warm();
+    await o.alarm();
+    container.running = false;
+    await o.alarm();
+    await o.warm();
+    await o.alarm();
+    const once = ["intercept ceremony.example egress", "start"];
+    expect(container.log).toEqual([...once, ...once]);
+    expect(container.options).toMatchObject({
+      enableInternet: false,
+      env: {
+        COORDINATOR_URL: "https://ceremony.example",
+        NODE_EXTRA_CA_CERTS: "/etc/cloudflare/certs/cloudflare-containers-ca.crt",
+      },
+    });
   });
 
   it("posts a job once per container start and keeps it until its deadline", async () => {

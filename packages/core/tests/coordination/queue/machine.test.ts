@@ -8,7 +8,7 @@ import {
   type QueueState,
   step,
 } from "../../../src/coordination/queue";
-import { QUEUE_RULES } from "../../../src/config";
+import { QUEUE_RULES, UNREACHABLE_LINE } from "../../../src/config";
 import { CIRCUIT_NAMES } from "../../support";
 
 const S = 1000;
@@ -486,6 +486,7 @@ describe("the verifier resumes the ceremony it paused", () => {
 });
 
 const onlyBob = (id: number) => id === BOB;
+const onlyFifth = (id: number) => id === 105;
 
 describe("someone no longer there is skipped, not waited for", () => {
   it("grants the turn to the next one still there, and drops the absent without penalty", () => {
@@ -521,5 +522,44 @@ describe("someone no longer there is skipped, not waited for", () => {
     const r = step(s, { type: "join", githubId: ALICE }, t, QUEUE_RULES, () => false);
     expect(r.ok && r.state.slot).toBeNull();
     expect(r.ok && r.state.queue).toEqual([]);
+  });
+
+  it("pauses and keeps the line when a long line has nobody still there", () => {
+    const line = (n: number) => {
+      const { s, t } = opened();
+      const others = Array.from(
+        { length: n },
+        (_, i) => ({ type: "join", githubId: 100 + i }) as const,
+      );
+      return { q: run(s, t, { type: "join", githubId: ALICE }, ...others).s, t };
+    };
+    const { q, t } = line(UNREACHABLE_LINE);
+    const r = step(q, { type: "leave", githubId: ALICE }, t + S, QUEUE_RULES, () => false);
+    if (!r.ok) throw new Error(r.refusal);
+    expect(r.state).toMatchObject({ phase: "PAUSED", pausedBy: "contributors", slot: null });
+    expect(r.state.queue).toHaveLength(UNREACHABLE_LINE);
+    expect(r.effects).toContainEqual({
+      type: "state",
+      from: "OPEN",
+      to: "PAUSED",
+      reason: "contributors unreachable",
+    });
+    expect(r.effects.some((e) => e.type === "absent")).toBe(false);
+    expect(awaitsVerifier(r.state)).toBe(false);
+
+    const resumed = step(r.state, { type: "resume" }, t + 2 * S, QUEUE_RULES, onlyFifth);
+    if (!resumed.ok) throw new Error(resumed.refusal);
+    expect(resumed.state.phase).toBe("OPEN");
+    expect(resumed.state.slot?.githubId).toBe(105);
+
+    const short = line(UNREACHABLE_LINE - 1);
+    const drained = step(
+      short.q,
+      { type: "leave", githubId: ALICE },
+      short.t + S,
+      QUEUE_RULES,
+      () => false,
+    );
+    expect(drained.ok && drained.state).toMatchObject({ phase: "OPEN", slot: null, queue: [] });
   });
 });

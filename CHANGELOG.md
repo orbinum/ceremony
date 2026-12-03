@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.14] - 2026-12-03
+
+### Fixed
+
+- A line nobody can reach is kept, not emptied. On testnet the ceremony's domain stopped resolving
+  for about four hours; once no page could check in, every turn would have dropped the next people
+  in line as gone. Now, when at least 10 are waiting and none of them checked in within the last
+  minute, the ceremony pauses with the line intact ("contributors unreachable") for the operator to
+  resume once they are back; resuming before anyone is back pauses it again instead of emptying the
+  line.
+- The verifier no longer depends on the public domain. It reached the coordinator through the
+  domain, so the same outage paused the ceremony as "verifier unavailable". The verifier container
+  now has no internet at all: its requests to the coordinator go straight to the coordinator's own
+  Worker, without DNS.
+
 ## [0.7.13] - 2026-12-02
 
 ### Changed
