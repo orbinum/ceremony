@@ -1,5 +1,5 @@
 /**
- * Ceremony coordinator (docs/COORDINATOR.md). Configuration reference:
+ * Ceremony coordinator (docs/coordinator.md). Configuration reference:
  * https://developers.cloudflare.com/workers/wrangler/configuration/
  */
 {

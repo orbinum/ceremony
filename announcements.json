@@ -1,0 +1,10 @@
+{
+  "orbinum-testnet-private-1": {
+    "site": "https://ceremony.testnet.orbinum.network",
+    "announcement_sha256": "0c5d1da3dfdfa0ee45948d90fc66c3bc962ebadb40f4f613d2a82306361a2e9a"
+  },
+  "orbinum-testnet-public-1": {
+    "site": "https://ceremony.testnet.orbinum.network",
+    "announcement_sha256": "5e7b4d4ea9d362f32ce115ddbb3b69f7edfd59752324425310ec69d0743a7117"
+  }
+}

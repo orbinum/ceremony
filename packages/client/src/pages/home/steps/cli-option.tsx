@@ -1,15 +1,16 @@
 /**
  * The CLI path, offered inside the line's step: a token minted here lets `orbinum-ceremony
  * contribute` run the turn on one's own machine. The command leaves `--announcement-sha256` for
- * the contributor to fill from Orbinum's own channels: it anchors every check the CLI makes, so it
- * must not come from the coordinator being checked. This site's hash is shown only to compare.
+ * the contributor to fill from Orbinum's own list (`announcements.json` in the client's
+ * repository, also in the contributor guide): it anchors every check the CLI makes, so it must not
+ * come from the coordinator being checked. This site's hash is shown only to compare.
  * The token is shown apart, to paste at the command's silent prompt; a newer token or a sign-out
  * ends it.
  */
 import { useState } from "react";
 import { cliToken, getAnnouncementSha256 } from "../../../api";
 import { Button, Notice } from "../../../ui";
-import { errorText } from "../text";
+import { ANNOUNCEMENTS, errorText } from "../text";
 import { cliCommand } from "./cli-command";
 
 export function CliOption() {
@@ -69,8 +70,17 @@ export function CliOption() {
             <p>
               The token is valid until {new Date(token.expiresAt).toLocaleString()}; treat it like a
               password and never share it. Creating a new one, or signing out, ends it at once. Fill
-              in the announcement hash Orbinum published on its own channels, not one taken from
-              this site: the CLI checks everything against it.
+              in the announcement hash Orbinum lists in{" "}
+              <a
+                href={ANNOUNCEMENTS}
+                target="_blank"
+                rel="noreferrer"
+                className="text-text underline underline-offset-2"
+              >
+                announcements.json
+              </a>{" "}
+              and in the contributor guide, not one taken from this site: the CLI checks everything
+              against it.
               {sha && (
                 <>
                   {" "}

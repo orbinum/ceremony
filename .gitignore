@@ -26,5 +26,5 @@ target/
 .test-inputs/
 .test-inputs.env
 
-# Internal docs, not published yet
-/docs/
+# Internal working notes, kept local; everything else in docs/ is published
+/docs/internal/
