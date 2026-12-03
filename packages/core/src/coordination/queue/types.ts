@@ -72,7 +72,7 @@ export interface Slot {
 
 export interface QueueState {
   phase: CeremonyState;
-  pausedBy: "operator" | "verifier" | null;
+  pausedBy: "operator" | "verifier" | "contributors" | null;
   autoResumed?: boolean;
   schedule: { openAt: number; closeAt: number };
   circuits: CircuitName[];

@@ -3,13 +3,31 @@
  * accepted yet; banned, held, cooling-down or finished entries are dropped on the way, and so is
  * anyone no longer there (`present` says no): their page stopped checking in, so the turn would
  * only wait out its claim window. They leave the line without penalty (`absent`) and may join
- * again.
+ * again. A line of at least `UNREACHABLE_LINE` where nobody is there means the contributors cannot
+ * reach the coordinator: the ceremony pauses with the line intact, for the operator to resume once
+ * they are back.
  */
+import { UNREACHABLE_LINE } from "../../../config";
 import type { StepContext } from "../types";
+import { setPhase } from "./set-phase";
 import { standing } from "./standing";
+
+function unreachable(ctx: StepContext): boolean {
+  const { s, present } = ctx;
+  return (
+    present !== undefined &&
+    s.queue.length >= UNREACHABLE_LINE &&
+    !s.queue.some((entry) => present(entry.githubId))
+  );
+}
 
 export function grantNext(ctx: StepContext): void {
   const { s } = ctx;
+  if (s.phase === "OPEN" && !s.slot && unreachable(ctx)) {
+    s.pausedBy = "contributors";
+    setPhase(ctx, "PAUSED", "contributors unreachable");
+    return;
+  }
   while (s.phase === "OPEN" && !s.slot && s.queue.length > 0) {
     const entry = s.queue.shift();
     if (!entry) break;
