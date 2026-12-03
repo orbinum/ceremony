@@ -10,8 +10,8 @@ name: Release
 #   - Dispatch with version=X.Y.Z → mainnet: the same tag deployed with `--env mainnet`, its
 #     bundle added to the same release. Only for a version testnet already shipped.
 #
-# The Worker's own secrets are set once per network with `wrangler secret put` (README), never
-# here. A failed run is retried with "Re-run failed jobs".
+# The Worker's own secrets are set once per network with `wrangler secret put`
+# (docs/releases.md), never here. A failed run is retried with "Re-run failed jobs".
 on:
   push:
     tags:
