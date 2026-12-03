@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.15] - 2026-12-03
+
+### Added
+
+- `announcements.json` lists each announced ceremony's SHA-256, keyed by ceremony id, so the
+  command-line client's `--announcement-sha256` has a source apart from the ceremony's site: every
+  release carries it, and the contributor guide lists the same hashes.
+- The runbook for AI agents (`/llms.txt`) reads the hash from the release it just installed,
+  shows it to the human to compare with the guide, and asks for it only when the release does not
+  list the ceremony. The site's ceremony id reaches that lookup only as data, never as code.
+- The page's command-line option links to `announcements.json`.
+- `publish-init` lists the ceremony it configured in `announcements.json` (this checkout's for an
+  https coordinator, or `--announcements <file>`), to commit and release; another hash already
+  listed under the same id stops it before anything is uploaded.
+
 ## [0.7.14] - 2026-12-03
 
 ### Fixed
