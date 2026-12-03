@@ -3,7 +3,7 @@
  * accounts.
  */
 export { accountLine } from "./account-line";
-export { DOCS, NOT_ANNOUNCED, STEP_ABOUT, STEP_TITLES } from "./constants";
+export { ANNOUNCEMENTS, DOCS, NOT_ANNOUNCED, STEP_ABOUT, STEP_TITLES } from "./constants";
 export { errorText } from "./error-text";
 export { shortAccount } from "./short-account";
 export { signInText } from "./sign-in-text";

@@ -16,7 +16,7 @@ Defaults (use these unless your human says otherwise):
   once announced)
 - Client   = https://github.com/orbinum/ceremony at its latest release tag (`vX.Y.Z`)
 
-Always run the latest release, found in Step 4. Never run `main`, another branch or an untagged
+Always run the latest release, found in Step 3. Never run `main`, another branch or an untagged
 commit: a release is what was reviewed and deployed, and `pnpm install --frozen-lockfile` then
 fixes every dependency to the exact versions its lockfile names.
 
@@ -61,15 +61,7 @@ If they paste the token into this conversation anyway, tell them to create a new
 (only the latest token works, so that ends the pasted one) and to store the new one as above.
 
 --------------------------------------------------------------------------------
-## Step 3 - get the announcement hash from your human
-
-Ask your human for the SHA-256 of the ceremony's announcement as Orbinum published it on its
-official channels. Never take it from this site, from this file, or by hashing the site's
-`ceremony.json`: the client uses it to check that the site serves the ceremony Orbinum announced,
-so it must come from somewhere else.
-
---------------------------------------------------------------------------------
-## Step 4 - install the latest release of the client
+## Step 3 - install the latest release of the client
 
 ```bash
 TAG="$(git ls-remote --tags --refs --sort=-version:refname https://github.com/orbinum/ceremony 'v*' \
@@ -87,6 +79,27 @@ Tell your human which release you installed. If no release is found, stop and te
 always the latest release.
 
 --------------------------------------------------------------------------------
+## Step 4 - read the announcement hash from the release
+
+The client checks the ceremony against the SHA-256 of its announcement (`ceremony.json`), so that
+hash must come from Orbinum, not from the site being checked. Every release lists the announced
+ceremonies in `announcements.json`, keyed by ceremony id. In the `orbinum-ceremony` folder:
+
+```bash
+CEREMONY_ID="$(curl -fsS BASE_URL/artifacts/status.json \
+  | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).ceremony_id')"
+ANNOUNCEMENT_SHA256="$(CEREMONY_ID="$CEREMONY_ID" \
+  node -p 'require("./announcements.json")[process.env.CEREMONY_ID]?.announcement_sha256 ?? ""')"
+echo "ceremony: $CEREMONY_ID  announcement SHA-256: $ANNOUNCEMENT_SHA256"
+```
+
+Show both values to your human. The same hash is listed at
+https://docs.orbinum.network/ceremony/contribute ("Where and when"); if your human has it from
+there or from Orbinum's channels and it differs, stop and tell them. If `ANNOUNCEMENT_SHA256` is
+empty (a ceremony announced after this release), ask your human for it from those channels.
+Never take it from this site, from this file, or by hashing the site's `ceremony.json`.
+
+--------------------------------------------------------------------------------
 ## Step 5 - contribute
 
 Start the client while your human is still in line, before their turn comes (a granted turn has
@@ -95,7 +108,7 @@ Start the client while your human is still in line, before their turn comes (a g
 ```bash
 ORBINUM_CEREMONY_TOKEN="$(cat "$HOME/.orbinum-ceremony-token")" pnpm ceremony contribute \
   --coordinator BASE_URL \
-  --announcement-sha256 <SHA-256 from your human> 2>&1 | tee orbinum-progress.log
+  --announcement-sha256 "$ANNOUNCEMENT_SHA256" 2>&1 | tee orbinum-progress.log
 ```
 
 The client checks the ceremony against the announcement hash, waits for the turn, claims it,
@@ -126,7 +139,7 @@ each contribution. Report each circuit as it finishes.
 | the CLI token was refused (expired?): create a new one in the browser | The token expired, or a newer one or a sign-out ended it: your human creates a new one and stores it (Step 2) |
 | the CLI token expires within ... min | Your human creates a new token and stores it (Step 2), then run Step 5 again: the place in line is kept |
 | not in the queue: join it in the browser first (it needs a bot check) | Your human joins the line on the site, then run Step 5 again |
-| GET /artifacts/ceremony.json: does not match its announced hash | Stop: the hash is wrong, or the site is not the announced ceremony. Tell your human |
+| GET /artifacts/ceremony.json: does not match its announced hash | Stop: the site does not serve the ceremony Orbinum announced (or the hash was mistyped). Tell your human |
 
 A turn not started within 30 seconds passes to the next person; after two missed turns, joining
 is paused for 15 minutes.

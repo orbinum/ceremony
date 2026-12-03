@@ -2,7 +2,8 @@
  * What the contributor's page says in more than one place: the notice before the operator
  * publishes the ceremony (nobody can sign in then: its admission rules come with it), the five
  * steps' titles and what each one is, and the ceremony in Orbinum's documentation (the
- * contributor's guide, then how it works inside).
+ * contributor's guide, then how it works inside), and where Orbinum lists each announced
+ * ceremony's SHA-256, apart from this site (`announcements.json` in the client's repository).
  */
 export const NOT_ANNOUNCED =
   "The ceremony has not been announced yet. Sign-in opens once it is; check back soon.";
@@ -30,3 +31,5 @@ export const DOCS = [
     label: "How the ceremony works",
   },
 ] as const;
+
+export const ANNOUNCEMENTS = "https://github.com/orbinum/ceremony/blob/main/announcements.json";
