@@ -7,7 +7,7 @@
   "name": "ceremony-coordinator",
   "main": "src/worker.ts",
   "compatibility_date": "2026-10-06",
-  "observability": { "enabled": true },
+  "observability": { "enabled": false },
   "upload_source_maps": true,
   // Reachable only on its own route: a workers.dev or preview URL would bypass Access and WAF rules.
   "workers_dev": false,
