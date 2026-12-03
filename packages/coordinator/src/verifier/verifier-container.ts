@@ -10,8 +10,9 @@
  * an empty job queue. A container on an older image is replaced, so the coordinator and the
  * verifier run the same version. A job past its deadline, or queued for another ceremony than the
  * deployment's (one queued before it moved on), is dropped without a start; a refusal from
- * the verifier is its answer, not a fault to retry. The container reports to the coordinator's
- * public `/internal` routes. A failed alarm is retried by the platform, and a container that never
+ * the verifier is its answer, not a fault to retry. The container has no internet: its HTTPS to the
+ * coordinator's host goes to `VerifierEgress` (registered before each start), so it reaches the
+ * `/internal` routes even when the public domain does not resolve. A failed alarm is retried by the platform, and a container that never
  * becomes healthy (pins failed, or wedged) is destroyed so that retry starts afresh. `healthy`
  * answers whether a container on the current image answers `/healthz` now, and starts one (as a
  * warm-up) when it does not, so the coordinator can resume a ceremony the verifier paused.
@@ -22,6 +23,7 @@ import { ceremony } from "../durable";
 import { postJob } from "../services";
 import {
   BOOT_MS,
+  EGRESS_CA,
   HEALTH_TIMEOUT_MS,
   IDLE_MS,
   INSTANCE,
@@ -103,14 +105,19 @@ export class VerifierContainer extends DurableObject<Env> {
       await this.ctx.storage.put("start", ((await this.ctx.storage.get<number>("start")) ?? 0) + 1);
       const setup = await ceremony(this.env).setup();
       if (!setup) throw new Error("no ceremony is configured");
+      await container.interceptOutboundHttps(
+        new URL(this.env.COORDINATOR_URL).host,
+        this.ctx.exports.VerifierEgress,
+      );
       container.start({
         image,
         instance: INSTANCE,
-        enableInternet: true,
+        enableInternet: false,
         env: {
           COORDINATOR_URL: this.env.COORDINATOR_URL,
           VERIFIER_HMAC_KEY: this.env.VERIFIER_HMAC_KEY,
           INIT_SHA256: setup.announcement.init_sha256,
+          NODE_EXTRA_CA_CERTS: EGRESS_CA,
         },
       });
     }
