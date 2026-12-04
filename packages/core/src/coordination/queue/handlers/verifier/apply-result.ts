@@ -1,7 +1,6 @@
 /**
- * Applies a verification result to the circuit in flight. `valid` accepts it (and allows the
- * verifier to resume the ceremony on its own again); `rejected` consumes the attempt (one retry,
- * then the circuit is skipped; repeated across sessions, a ban); `ambiguous` gives the attempt back
+ * Applies a verification result to the circuit in flight. `valid` accepts it; `rejected` consumes
+ * the attempt (one retry, then the circuit is skipped; repeated across sessions, a ban); `ambiguous` gives the attempt back
  * but counts toward the session's infra bound, so the free re-upload is not endless; `infra` gives
  * it back, pauses the ceremony and counts on the identity at once (so ending the session another
  * way changes nothing). After `infraPerSession` of either the session is released, so one session
@@ -25,7 +24,6 @@ export function applyResult(
   switch (outcome) {
     case "valid":
       entry.status = "accepted";
-      delete ctx.s.autoResumed;
       id.accepted.push(entry.circuit);
       ctx.effects.push({
         type: "accepted",

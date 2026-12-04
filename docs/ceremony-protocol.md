@@ -128,13 +128,13 @@ stateDiagram-v2
   [*] --> SCHEDULED
   SCHEDULED --> OPEN: schedule.open
   OPEN --> PAUSED: operator, verifier failure,<br/>contributors unreachable
-  PAUSED --> OPEN: operator, verifier back (once)
+  PAUSED --> OPEN: operator, verifier back
   OPEN --> CLOSED: schedule.close or operator
   PAUSED --> CLOSED: schedule.close or operator
   CLOSED --> FINALIZED: publish-final (sealed beacon)
 ```
 
-Every transition is appended to the transcript as a `state` record with a reason, except `CLOSED → FINALIZED`, which the sealed beacon record stands for. A pause caused by the verifier lifts by itself when the verifier answers again, but only once until a contribution is accepted; a verifier that answers yet cannot verify pauses the ceremony again and waits for the operator. A pause because nobody in a long line is reachable also waits for the operator ([security-model.md](security-model.md#outages)).
+Every transition is appended to the transcript as a `state` record with a reason, except `CLOSED → FINALIZED`, which the sealed beacon record stands for. A pause caused by the verifier lifts by itself whenever the verifier answers again. A pause because nobody in a long line is reachable also waits for the operator ([security-model.md](security-model.md#outages)).
 
 ## 5. A contributor's session
 

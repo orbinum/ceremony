@@ -286,7 +286,6 @@ describe("CeremonyDO verification results", () => {
     expect(await stub.snapshot()).toMatchObject({
       phase: "OPEN",
       pausedBy: null,
-      autoResumed: true,
       slot: { githubId: 1 },
     });
     const states = (await readTranscript(stub)).records.filter((r) => r.type === "state");
@@ -297,7 +296,7 @@ describe("CeremonyDO verification results", () => {
     expect(await alarmOf(stub)).toBeGreaterThan(Date.now() + 30_000);
   });
 
-  it("waits for the operator when the verifier fails again before anything is accepted", async () => {
+  it("resumes again when the verifier fails again before anything is accepted", async () => {
     const stub = await inSession();
     await uploadShield(stub);
     await expireVerification(stub);
@@ -306,10 +305,8 @@ describe("CeremonyDO verification results", () => {
     await tickWithVerifierAt(stub, "https://verifier.test");
     const job = await uploadShield(stub);
     await stub.report({ job, result: "infra", detail: "x" });
-    expect(await stub.snapshot()).toMatchObject({ phase: "PAUSED", autoResumed: true });
-    await tickWithVerifierAt(stub, "https://verifier.test");
     expect(await stub.snapshot()).toMatchObject({ phase: "PAUSED", pausedBy: "verifier" });
-    expect(await stub.applyOperator({ type: "resume" })).toMatchObject({ ok: true });
-    expect((await stub.snapshot())?.autoResumed).toBeUndefined();
+    await tickWithVerifierAt(stub, "https://verifier.test");
+    expect(await stub.snapshot()).toMatchObject({ phase: "OPEN", pausedBy: null });
   });
 });

@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.16] - 2026-12-04
+
+### Fixed
+
+- A pause by the verifier no longer waits for the operator. It lifted by itself only once until a
+  contribution was accepted, so two failures in a row left the testnet ceremony paused overnight
+  for two hours. Now it lifts every time the verifier answers its health check again; a session
+  in flight is still released after two failures, and an identity whose uploads keep failing is
+  still held.
+- The verifier downloads an upload again when the transfer is cut. A download that stalled past
+  its 30 s bound ended as `infra` and paused the ceremony; the whole download now starts again, up
+  to five times within the job's deadline. An existing file is still never overwritten.
+
+### Changed
+
+- The coordinator no longer keeps Workers Logs (`observability` off); `wrangler tail` still
+  streams them live.
+
 ## [0.7.15] - 2026-12-03
 
 ### Added
