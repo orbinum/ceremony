@@ -129,11 +129,29 @@ describe("coordinator client", () => {
       );
     });
 
-    it("refuses a body shorter than declared", async () => {
-      answers.push(ok("01234", { "content-length": "10" }));
+    it("downloads again a body cut short, and refuses it after MAX_ATTEMPTS", async () => {
+      answers.push(
+        ...Array.from({ length: MAX_ATTEMPTS }, () => ok("01234", { "content-length": "10" })),
+      );
       await expect(fetchObject(EP, JOB, 10, join(dir, "f.zkey"))).rejects.toThrow(
         "object fetch: shorter than declared",
       );
+      expect(calls).toHaveLength(MAX_ATTEMPTS);
+    });
+
+    it("downloads again a body whose stream fails midway, then takes the full one", async () => {
+      const cut = new ReadableStream<Uint8Array>({
+        start: (c) => c.enqueue(new TextEncoder().encode("01234")),
+        pull: (c) => c.error(new Error("terminated")),
+      });
+      answers.push(
+        () => Promise.resolve(new Response(cut, { headers: { "content-length": "10" } })),
+        ok("0123456789", { "content-length": "10" }),
+      );
+      const dest = join(dir, "f2.zkey");
+      expect(await fetchObject(EP, JOB, 10, dest)).toBe(true);
+      expect(await readFile(dest, "utf8")).toBe("0123456789");
+      expect(calls).toHaveLength(2);
     });
 
     it("retries 5xx with backoff, then takes the answer", async () => {
