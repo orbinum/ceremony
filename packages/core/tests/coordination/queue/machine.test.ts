@@ -453,26 +453,17 @@ describe("the verifier resumes the ceremony it paused", () => {
     expect(r.s.slot?.circuits[0]?.status).toBe("todo");
   });
 
-  it("waits for the operator if it fails again before any contribution is accepted", () => {
+  it("resumes on its own every time, even when it fails again before anything is accepted", () => {
     const { s, t } = pausedByVerifier();
     const t2 = t + 10 * MIN;
     let q = run(s, t2, { type: "recovered" }).s;
     q = run(upload(q, t2), t2, { type: "verified", circuit: "shield", outcome: "infra" }).s;
-    expect([q.phase, awaitsVerifier(q)]).toEqual(["PAUSED", false]);
-    expect(step(q, { type: "recovered" }, t2)).toEqual({ ok: true, state: q, effects: [] });
-    q = run(q, t2, { type: "resume" }).s;
-    expect([q.phase, q.autoResumed]).toEqual(["OPEN", undefined]);
-  });
-
-  it("may resume on its own again once a contribution is accepted", () => {
-    const { s, t } = pausedByVerifier();
-    const t2 = t + 10 * MIN;
-    let q = run(s, t2, { type: "recovered" }).s;
-    q = run(upload(q, t2), t2, { type: "verified", circuit: "shield", outcome: "valid" }).s;
-    expect(q.autoResumed).toBeUndefined();
-    q = run(q, t2, { type: "uploaded", githubId: ALICE, circuit: "unshield" }).s;
-    q = run(q, t2, { type: "verified", circuit: "unshield", outcome: "infra" }).s;
-    expect(awaitsVerifier(q)).toBe(true);
+    expect([q.phase, q.pausedBy, awaitsVerifier(q)]).toEqual(["PAUSED", "verifier", true]);
+    const r = run(q, t2 + MIN, { type: "recovered" });
+    expect([r.s.phase, r.s.pausedBy]).toEqual(["OPEN", null]);
+    expect(r.effects).toEqual([
+      { type: "state", from: "PAUSED", to: "OPEN", reason: "verifier recovered" },
+    ]);
   });
 
   it("never reopens a pause of the operator's, nor an open or closed ceremony", () => {

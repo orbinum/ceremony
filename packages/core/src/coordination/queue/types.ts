@@ -8,10 +8,9 @@
  * (`ambiguous` and `infra` give theirs back) while `uploads` never goes down: it is the id of the
  * latest upload, so a late result names it. Invited contributors take reserved places, ahead of
  * everyone not invited. A slot's `activeMs` excludes the current running stretch, and
- * `runningSince` is null while frozen (verifying or paused). `autoResumed` is set once the verifier
- * resumed the ceremony on its own, until a contribution is accepted or the operator resumes. The
- * `finalized` effect is recorded by the sealed beacon, the transcript's last record. Operator
- * events are the ones only the operator sends.
+ * `runningSince` is null while frozen (verifying or paused). The `finalized` effect is recorded by
+ * the sealed beacon, the transcript's last record. Operator events are the ones only the operator
+ * sends.
  */
 import type { CircuitName } from "../../config";
 import type { CeremonyState } from "../../ceremony";
@@ -73,7 +72,6 @@ export interface Slot {
 export interface QueueState {
   phase: CeremonyState;
   pausedBy: "operator" | "verifier" | "contributors" | null;
-  autoResumed?: boolean;
   schedule: { openAt: number; closeAt: number };
   circuits: CircuitName[];
   queue: QueueEntry[];
