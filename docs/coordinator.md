@@ -264,18 +264,17 @@ From [`packages/core/src/config`](../packages/core/src/config):
 
 ### Pauses
 
-| Paused by    | Reason recorded            | When                                                                                          | Resumes                                                              |
-| ------------ | -------------------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| Operator     | `operator`                 | `POST /admin/state {"action":"pause"}` while `OPEN`                                           | The operator's `resume`                                              |
-| Verifier     | `verifier unavailable`     | An `infra` result (or a missed verify deadline) while `OPEN`                                  | On its own once the verifier is healthy again, once; or the operator |
-| Contributors | `contributors unreachable` | The slot is free, at least 10 are in line, and none of them checked in within the last minute | The operator's `resume`                                              |
+| Paused by    | Reason recorded            | When                                                                                          | Resumes                                                            |
+| ------------ | -------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Operator     | `operator`                 | `POST /admin/state {"action":"pause"}` while `OPEN`                                           | The operator's `resume`                                            |
+| Verifier     | `verifier unavailable`     | An `infra` result (or a missed verify deadline) while `OPEN`                                  | On its own whenever the verifier is healthy again; or the operator |
+| Contributors | `contributors unreachable` | The slot is free, at least 10 are in line, and none of them checked in within the last minute | The operator's `resume`                                            |
 
 While the ceremony waits for the verifier, the alarm fires on every 30 s mark of the clock and
 asks whether the verifier answers its health check (starting the container if needed). When it
-does, a `recovered` event reopens the ceremony (`verifier recovered`). This automatic resume
-happens once per pause until a contribution is accepted: a verifier that answers but still cannot
-verify pauses the ceremony again, and then it waits for the operator. An operator `resume` allows
-one more automatic resume.
+does, a `recovered` event reopens the ceremony (`verifier recovered`), every time. A verifier that
+answers but still cannot verify does not stall the line: the session in flight is released after
+two failures, and an identity whose uploads keep failing is held.
 
 A pause by contributors keeps the line intact: it means the contributors cannot reach the
 coordinator (DNS, network), not that they all left.
@@ -342,13 +341,13 @@ Every release keeps `CeremonyDO.restart`.
 
 ### Verdicts
 
-| Result                    | Attempt    | Effect                                                                                                                                                                                                   |
-| ------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `valid`                   | consumed   | The key and log are published at `contributions/<circuit>/<k>.zkey` and `logs/<circuit>/<k>.log`, a contribution record is appended, the circuit is accepted. Re-enables the verifier's automatic resume |
-| `rejected`                | consumed   | Counts toward the ban. The circuit may be tried again within the session, then is skipped                                                                                                                |
-| `ambiguous`               | given back | Counts toward the session's `infraPerSession`; the client may upload again                                                                                                                               |
-| `infra`                   | given back | The verifier's fault: pauses the ceremony (`verifier unavailable`), counts toward the identity's hold and the session's `infraPerSession`                                                                |
-| no answer by the deadline | given back | Applied as `infra` by the alarm                                                                                                                                                                          |
+| Result                    | Attempt    | Effect                                                                                                                                                        |
+| ------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `valid`                   | consumed   | The key and log are published at `contributions/<circuit>/<k>.zkey` and `logs/<circuit>/<k>.log`, a contribution record is appended, the circuit is accepted. |
+| `rejected`                | consumed   | Counts toward the ban. The circuit may be tried again within the session, then is skipped                                                                     |
+| `ambiguous`               | given back | Counts toward the session's `infraPerSession`; the client may upload again                                                                                    |
+| `infra`                   | given back | The verifier's fault: pauses the ceremony (`verifier unavailable`), counts toward the identity's hold and the session's `infraPerSession`                     |
+| no answer by the deadline | given back | Applied as `infra` by the alarm                                                                                                                               |
 
 A `valid` report that contradicts the job (another index, another contribution hash than the
 client claimed, a log that is not the hashed one), or that the transcript could not hold (after

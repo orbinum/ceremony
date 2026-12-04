@@ -134,23 +134,23 @@ curl -sS -X POST https://ceremony.testnet.orbinum.network/admin/state \
   -d '{"action":"resume"}'
 ```
 
-| Request body                         | Allowed in   | Effect                                                      |
-| ------------------------------------ | ------------ | ----------------------------------------------------------- |
-| `{"action":"pause"}`                 | OPEN         | Pauses the line; the active session's clock stops           |
-| `{"action":"resume"}`                | PAUSED       | Reopens; also allows the verifier one more automatic resume |
-| `{"action":"close"}`                 | OPEN, PAUSED | Closes early; a verification in flight may still finish     |
-| `{"githubId": N}` to `/admin/unhold` | any          | Lifts a hold placed after repeated infrastructure failures  |
+| Request body                         | Allowed in   | Effect                                                     |
+| ------------------------------------ | ------------ | ---------------------------------------------------------- |
+| `{"action":"pause"}`                 | OPEN         | Pauses the line; the active session's clock stops          |
+| `{"action":"resume"}`                | PAUSED       | Reopens                                                    |
+| `{"action":"close"}`                 | OPEN, PAUSED | Closes early; a verification in flight may still finish    |
+| `{"githubId": N}` to `/admin/unhold` | any          | Lifts a hold placed after repeated infrastructure failures |
 
 The `x-ceremony-operator: 1` header is required on every `/admin` call. `cloudflared access token`
 does not apply to service tokens; send the two `cf-access-client-*` headers as above.
 
 ### Pauses and what to do
 
-| Reason in the transcript   | Cause                                                                                                                       | What happens                                                                       | What to do                                                      |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `operator`                 | You paused it                                                                                                               | Waits for you                                                                      | `resume` when ready                                             |
-| `verifier unavailable`     | A verification failed for infrastructure reasons                                                                            | Resumes on its own once the verifier answers again, once per accepted contribution | If it stays paused, check the container logs, then `resume`     |
-| `contributors unreachable` | At least 10 people in line and none of them checked in within a minute (an outage between contributors and the coordinator) | The line is kept intact                                                            | Wait until contributors can reach the site again, then `resume` |
+| Reason in the transcript   | Cause                                                                                                                       | What happens                                           | What to do                                                      |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | --------------------------------------------------------------- |
+| `operator`                 | You paused it                                                                                                               | Waits for you                                          | `resume` when ready                                             |
+| `verifier unavailable`     | A verification failed for infrastructure reasons                                                                            | Resumes on its own whenever the verifier answers again | If it stays paused, the verifier is down: check its container   |
+| `contributors unreachable` | At least 10 people in line and none of them checked in within a minute (an outage between contributors and the coordinator) | The line is kept intact                                | Wait until contributors can reach the site again, then `resume` |
 
 After an outage of the domain, resolvers may keep the "does not exist" answer for up to the zone's
 negative TTL (an hour for `.network`). Wait before resuming: while paused, every page that reads its
